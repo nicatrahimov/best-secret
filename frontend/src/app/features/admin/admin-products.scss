@@ -1,0 +1,129 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.admin-products {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+:host .admin-product {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px 10px;
+  align-items: center;
+}
+.admin-product-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.admin-product-identity img,
+.admin-product-placeholder {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: #f4eee4;
+}
+.admin-product-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--admin-muted);
+  font-weight: 600;
+}
+.admin-product-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-product-name > span,
+.admin-product-meta {
+  font-size: 0.81rem;
+  color: var(--admin-muted);
+}
+.admin-product-name h2 {
+  font: 600 0.96rem/1.25 var(--body);
+  color: var(--admin-dark);
+}
+.admin-product-name a:hover {
+  text-decoration: underline;
+}
+.admin-product-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+}
+.admin-product-meta strong {
+  font-size: 0.94rem;
+  color: var(--admin-dark);
+}
+.admin-product-flags {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+:host .admin-product-flags .admin-button {
+  padding: 5px 8px;
+}
+.admin-product-more {
+  position: relative;
+}
+.admin-product-more summary {
+  cursor: pointer;
+  list-style: none;
+}
+.admin-product-more summary::-webkit-details-marker {
+  display: none;
+}
+.admin-product-more[open] summary {
+  background: var(--admin-gold);
+}
+.admin-product-menu {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  gap: 4px;
+  min-width: 138px;
+  padding: 5px;
+  background: #fffdfa;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  box-shadow: 0 7px 24px #26201822;
+}
+:host .admin-product-menu .admin-button {
+  justify-content: start;
+}
+@media (max-width: 1050px) {
+  :host .admin-product {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .admin-product-flags {
+    grid-column: 1 / -1;
+    justify-content: start;
+  }
+  .admin-product-menu {
+    right: auto;
+    left: 0;
+  }
+}
+@media (max-width: 720px) {
+  :host .admin-product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-product-meta {
+    padding-left: 52px;
+  }
+  .admin-product-flags {
+    justify-content: flex-start;
+  }
+}

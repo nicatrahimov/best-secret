@@ -17,6 +17,16 @@ docker compose ps
 
 Caddy handles certificates and routes `/api/*`, `/sitemap.xml` and `/robots.txt` to the API. It serves uploaded WebP files from the read-only images volume and sends page requests to Angular SSR. Public HTML receives a per-response CSP nonce from Angular. Caddy adds the remaining security headers. The production Compose project is named `bestsecret` so its resources are separate from the existing development stack. Preserve the `pgdata`, `images`, `caddy_data` and `backups` volumes when updating the stack.
 
+## Logs
+
+The API writes rotated log files under `/data/logs` in the container's persistent `logs` volume. Keep this volume when redeploying. To follow the API, including BirMarket synchronization:
+
+```sh
+docker compose exec api tail -n 100 -f /data/logs/api.log
+```
+
+Archived files are under `/data/logs/archive/`. Console output remains available through `docker compose logs`; other containers continue to use Docker's logging system. Do not expose the logs volume through the public web server.
+
 To import an initial catalog, mount a directory the API container user can write to so the report can be saved beside the input. On the Linux host, prepare that dedicated directory with owner UID 1654, the `.NET` image's application user.
 
 ```sh

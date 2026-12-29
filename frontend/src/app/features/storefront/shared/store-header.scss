@@ -30,7 +30,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 24px;
-  min-height: 86px;
+  min-height: 66px;
 }
 
 .language-link {
@@ -157,7 +157,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: clamp(210px, 20vw, 278px);
+  width: clamp(170px, 17vw, 220px);
 }
 .rose,
 .wordmark {
@@ -191,7 +191,7 @@
 }
 @media (max-width: 760px) {
   .header-inner {
-    min-height: 72px;
+    min-height: 60px;
     display: flex;
     justify-content: space-between;
   }

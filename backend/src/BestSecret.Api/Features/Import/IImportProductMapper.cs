@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using BestSecret.Api.DevSeed.Entries;
+using BestSecret.Api.Features.Import.Entries;
 using BestSecret.Products.Models;
 
 namespace BestSecret.Api.Features.Import;

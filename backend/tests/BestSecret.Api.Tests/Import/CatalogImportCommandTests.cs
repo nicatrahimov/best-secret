@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using BestSecret.Api.DevSeed.Entries;
+using BestSecret.Api.Features.Import.Entries;
 using BestSecret.Api.Features.Import;
 using BestSecret.Categories.Commands;
 using BestSecret.Categories.Models;
@@ -35,7 +35,7 @@ public sealed class CatalogImportCommandTests
         _catalog.QueryAsync().Returns(_state);
         _createCategory.ExecuteAsync(Arg.Any<CreateCategoryModel>()).Returns(_ => Guid.CreateVersion7());
         _command = new CatalogImportCommand(_file, _catalog, _migrator, slugs, categoryValidator, _createCategory, productValidator,
-            _admin, _save, new ImportProductMapper(slugs), new ImportImageAddressPolicy(), _downloader);
+            _admin, _save, new ImportProductMapper(slugs), new ImportImageAddressPolicy(), _downloader, new ImportProductIdentity());
     }
 
     [Fact]
@@ -85,6 +85,33 @@ public sealed class CatalogImportCommandTests
         await _save.Received(1).ExecuteAsync(null, Arg.Is<SaveProductModel>(model =>
             model.ExternalRef == "draft" && !model.IsActive && model.AllowIncompleteImport && model.Variants.Count == 0));
         await _downloader.DidNotReceive().DownloadAsync(Arg.Any<Uri>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Only_new_skips_existing_references_manual_products_and_duplicates_in_the_same_file()
+    {
+        var existing = new ImportedProductReference(Guid.CreateVersion7(), "birmarket:1", null, "Lattafa", "Asad", "Asad");
+        var manual = new ImportedProductReference(Guid.CreateVersion7(), null, null, "Lattafa", "Khamrah", "Khamrah Eau de Parfum");
+        _state.Products["birmarket:1"] = existing;
+        _catalog.QueryAsync().Returns(_state with { ExistingProducts = [existing, manual] });
+        Input([], [
+            Entry("birmarket:1", ["https://cdn.example.com/existing.webp"]),
+            Entry("birmarket:2", []) with { Brand = "Lattafa Perfumes", NameAz = "Lattafa Perfumes Khamrah uniseks ətir suyu 100 ml", NameEn = "" },
+            Entry("birmarket:3", []) with { Brand = "Lattafa", NameAz = "Khamrah Qahwa", NameEn = "" },
+            Entry("birmarket:4", []) with { Brand = "Lattafa Perfumes", NameAz = "Lattafa Khamrah Qahwa 100ml", NameEn = "" },
+            Entry("birmarket:3", []) with { Brand = "Lattafa", NameAz = "Khamrah Qahwa", NameEn = "" }
+        ]);
+
+        var report = await _command.ExecuteAsync("catalog.json", false, CancellationToken.None, onlyNew: true);
+
+        Assert.Equal(1, report.Created);
+        Assert.Equal(4, report.Skipped);
+        Assert.Equal(0, report.Updated);
+        Assert.Equal(0, report.Errors);
+        await _save.Received(1).ExecuteAsync(null, Arg.Is<SaveProductModel>(model => model.ExternalRef == "birmarket:3"));
+        await _save.DidNotReceive().ExecuteAsync(Arg.Is<Guid?>(id => id.HasValue), Arg.Any<SaveProductModel>());
+        await _downloader.DidNotReceive().DownloadAsync(Arg.Any<Uri>(), Arg.Any<CancellationToken>());
+        await _admin.DidNotReceive().QueryAsync(Arg.Any<Guid>());
     }
 
     [Fact]

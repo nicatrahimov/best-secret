@@ -28,7 +28,6 @@
 
 	@unknownImages {
 		path /images/*
-		not path /images/poc-fragrance.webp /images/poc-cosmetics.webp /images/poc-men.webp /images/poc-women.webp /images/poc-kids.webp
 	}
 	handle @unknownImages {
 		respond 404

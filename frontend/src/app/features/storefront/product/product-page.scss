@@ -1,12 +1,12 @@
 .product-page {
-  padding-block: 28px 72px;
+  padding-block: 18px 34px;
 }
 .product-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
-  gap: clamp(24px, 5vw, 72px);
+  gap: clamp(16px, 3vw, 36px);
   align-items: start;
-  margin-top: 20px;
+  margin-top: 12px;
 }
 .gallery-frame {
   display: grid;
@@ -86,9 +86,9 @@
   color: var(--gold-ink);
 }
 .product-copy h1 {
-  font: 500 clamp(2.5rem, 5.2vw, 5rem)/1.02 var(--display);
+  font: 600 clamp(2rem, 4vw, 3.5rem)/1.04 var(--display);
   letter-spacing: -0.045em;
-  margin-block: 12px 20px;
+  margin-block: 8px 12px;
 }
 .price {
   display: flex;

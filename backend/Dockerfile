@@ -9,12 +9,13 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /data/images \
-    && chown "$APP_UID" /data/images
+    && mkdir -p /data/images /data/logs \
+    && chown "$APP_UID" /data/images /data/logs
 COPY --from=build /publish/ ./
 ENV ASPNETCORE_ENVIRONMENT=Production \
     Kestrel__Endpoints__Http__Url=http://0.0.0.0:8080 \
-    Storage__ImagesPath=/data/images
+    Storage__ImagesPath=/data/images \
+    BESTSECRET_LOG_DIR=/data/logs
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "BestSecret.Api.dll"]

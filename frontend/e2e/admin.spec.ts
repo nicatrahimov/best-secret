@@ -53,7 +53,7 @@ test('an admin can publish a bilingual product with a photo visible to shoppers'
   await expect(page).toHaveURL(`${baseURL}/admin/products/${id}#product-images`);
   await page
     .locator('input[type="file"]')
-    .setInputFiles(resolve('public/images/poc-fragrance.webp'));
+    .setInputFiles(resolve('public/atelier/best-secret.jpeg'));
   const [upload] = await Promise.all([
     page.waitForResponse(
       (response) =>

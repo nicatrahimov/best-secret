@@ -5,9 +5,9 @@ using BestSecret.Categories.Implementation;
 using BestSecret.Common.Implementation;
 using BestSecret.Configuration;
 using BestSecret.Configuration.Implementation;
-using BestSecret.Api.DevSeed;
 using BestSecret.Api.HostedServices;
 using BestSecret.Api.Infrastructure.Auth;
+using BestSecret.Api.Features.Import.BirMarket;
 using BestSecret.Logging.Implementation;
 using BestSecret.Products.Implementation;
 using BestSecret.Settings.Implementation;
@@ -18,7 +18,7 @@ using Scalar.AspNetCore;
 
 namespace BestSecret.Api;
 
-public sealed class Startup(IHostEnvironment environment, IConfiguration configuration)
+public sealed class Startup(IConfiguration configuration)
 {
     public void ConfigureServices(IServiceCollection services)
     {
@@ -40,11 +40,6 @@ public sealed class Startup(IHostEnvironment environment, IConfiguration configu
 
         services.AddHostedService<FirstAdminHostedService>();
 
-        if (environment.IsDevelopment())
-        {
-            services.AddHostedService<DevCatalogSeeder>();
-        }
-
         services
             .AddInternalServices()
             .AddBestSecretLogger()
@@ -58,6 +53,9 @@ public sealed class Startup(IHostEnvironment environment, IConfiguration configu
             .AddBestSecretProducts()
             .AddBestSecretSettings()
             .AddBestSecretStorage()
+            .AddCatalogImportServices()
+            .AddBirMarketScraper()
+            .AddBirMarketSync()
             .AddScalarService();
     }
 

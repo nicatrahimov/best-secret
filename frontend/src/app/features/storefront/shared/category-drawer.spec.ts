@@ -87,6 +87,18 @@ describe('category drawer', () => {
     expect(children().hidden).toBe(true);
   });
 
+  it('shows uploaded category images only, with no demo fallback', async () => {
+    expect(page().querySelectorAll('.groups img')).toHaveLength(0);
+    fixture.componentRef.setInput(
+      'content',
+      store([{ ...category('perfumes'), imageKey: 'categories/real/photo' }, makeup]),
+    );
+    await fixture.whenStable();
+    const images = page().querySelectorAll('.groups img');
+    expect(images).toHaveLength(1);
+    expect(images[0].getAttribute('src')).toBe('/images/categories/real/photo-400.webp');
+  });
+
   it('marks the current subcategory and unfolds its group', async () => {
     fixture.componentRef.setInput('currentCategory', 'lips');
     await fixture.whenStable();

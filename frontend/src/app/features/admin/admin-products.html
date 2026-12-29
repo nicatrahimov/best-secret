@@ -4,6 +4,7 @@
     {{ 'admin.editor.add' | transloco }}
   </a>
 </div>
+<bs-admin-birmarket (synced)="refreshAfterSync()" />
 <form class="admin-card admin-filters" [formGroup]="form" (ngSubmit)="search()">
   <label>
     {{ 'admin.search' | transloco }}
@@ -71,22 +72,28 @@
     <ul class="admin-products" [attr.aria-busy]="products.isLoading()">
       @for (item of pageData.items; track item.id) {
         <li class="admin-card admin-product">
-          @if (item.imageKey) {
-            <img
-              [src]="imagePath(item.imageKey, 400)"
-              alt=""
-              width="56"
-              height="56"
-              loading="lazy"
-            />
-          }
-          <div class="admin-product-name">
-            <span>{{ item.brand }}</span>
-            <h2>
-              <a [routerLink]="['/admin/products', item.id]">
-                {{ language.name(item) || ('admin.unnamed' | transloco) }}
-              </a>
-            </h2>
+          <div class="admin-product-identity">
+            @if (item.imageKey) {
+              <img
+                [src]="imagePath(item.imageKey, 400)"
+                alt=""
+                width="44"
+                height="44"
+                loading="lazy"
+              />
+            } @else {
+              <span class="admin-product-placeholder" aria-hidden="true">{{
+                item.brand.slice(0, 1)
+              }}</span>
+            }
+            <div class="admin-product-name">
+              <span>{{ item.brand }}</span>
+              <h2>
+                <a [routerLink]="['/admin/products', item.id]">
+                  {{ language.name(item) || ('admin.unnamed' | transloco) }}
+                </a>
+              </h2>
+            </div>
           </div>
           <div class="admin-product-meta">
             @if (item.variantCount > 0) {
@@ -108,28 +115,44 @@
             }
           </div>
           <div class="admin-product-flags" role="group" [attr.aria-label]="language.name(item)">
+            <button
+              class="admin-button admin-toggle"
+              type="button"
+              [attr.aria-pressed]="item.isActive"
+              [disabled]="saving() || products.isLoading()"
+              (click)="toggle(item, 'isActive')"
+            >
+              {{ 'admin.flags.isActive' | transloco }}
+            </button>
             <a class="admin-button" [routerLink]="['/admin/products', item.id]">
               {{ 'admin.editor.edit' | transloco }}
             </a>
-            @for (flag of flags; track flag) {
-              <button
-                class="admin-button admin-toggle"
-                type="button"
-                [attr.aria-pressed]="item[flag]"
-                [disabled]="saving() || products.isLoading()"
-                (click)="toggle(item, flag)"
-              >
-                {{ 'admin.flags.' + flag | transloco }}
-              </button>
-            }
-            <button
-              class="admin-button admin-danger"
-              type="button"
-              [disabled]="saving() || products.isLoading()"
-              (click)="remove(item)"
-            >
-              {{ 'admin.delete' | transloco }}
-            </button>
+            <details class="admin-product-more">
+              <summary class="admin-button">{{ 'admin.moreActions' | transloco }}</summary>
+              <div class="admin-product-menu">
+                @for (flag of flags; track flag) {
+                  @if (flag !== 'isActive') {
+                    <button
+                      class="admin-button admin-toggle"
+                      type="button"
+                      [attr.aria-pressed]="item[flag]"
+                      [disabled]="saving() || products.isLoading()"
+                      (click)="toggle(item, flag)"
+                    >
+                      {{ 'admin.flags.' + flag | transloco }}
+                    </button>
+                  }
+                }
+                <button
+                  class="admin-button admin-danger"
+                  type="button"
+                  [disabled]="saving() || products.isLoading()"
+                  (click)="remove(item)"
+                >
+                  {{ 'admin.delete' | transloco }}
+                </button>
+              </div>
+            </details>
           </div>
         </li>
       }

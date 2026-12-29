@@ -107,144 +107,108 @@
   >
   <main class="atelier" id="main" tabindex="-1">
     @if (!catalogOnly()) {
-      <section class="hero" aria-labelledby="hero-title" (pointermove)="tilt($event, portrait)">
-        <div class="hero-light" aria-hidden="true"></div>
-        <div class="container stage">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container stage" [class.stage--banner]="!!banner()">
           <div class="intro">
-            <p class="eyebrow">{{ 'nav.boutique' | transloco }}</p>
             <h1 id="hero-title">
-              <span
-                ><strong>{{ 'hero.opening' | transloco }}</strong></span
-              >
-              <span
-                ><em>{{ 'hero.accent' | transloco }}</em></span
-              >
+              {{ 'hero.opening' | transloco }} <em>{{ 'hero.accent' | transloco }}</em>
             </h1>
             <ng-container [ngTemplateOutlet]="searchForm" />
-            @if (brands().length) {
-              <div class="hints">
-                <span>{{ 'hero.brands' | transloco }}</span>
-                @for (brand of brands(); track brand) {
-                  <button type="button" (click)="findBrand(brand)">{{ brand }}</button>
-                }
-              </div>
-            }
-          </div>
-          <div
-            class="scene"
-            (touchstart)="swipeStart = $event.touches[0].clientX"
-            (touchend)="swipe($event)"
-          >
-            <div class="orbit"></div>
-            <div class="orbit second"></div>
-            <div class="portrait" #portrait>
-              <img
-                alt=""
-                [src]="slideImage()"
-                fetchpriority="high"
-                [class.incoming]="changed()"
-                (animationend)="changed.set(false)"
-              />
-            </div>
-            <span class="star one" aria-hidden="true">✦</span
-            ><span class="star two" aria-hidden="true">✦</span>
-            <div class="seal" aria-hidden="true">
-              <svg viewBox="0 0 100 100">
-                <defs>
-                  <path id="circle" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1 -76 0" />
-                </defs>
-                <text>
-                  <textPath href="#circle" textLength="236">
-                    BEST SECRET ✦ BAKU ✦ BEST SECRET ✦ BAKU ✦
-                  </textPath>
-                </text></svg
-              ><span class="rose"></span>
-            </div>
-            <div aria-live="polite">
-              @if (banner(); as ad) {
-                <a class="caption" [href]="ad.linkUrl || '#results'"
-                  ><span
-                    ><span class="label">{{
-                      language() === 'en' ? ad.buttonTextEn : ad.buttonTextAz
-                    }}</span
-                    ><strong>{{ language() === 'en' ? ad.titleEn : ad.titleAz }}</strong
-                    >{{ language() === 'en' ? ad.subtitleEn : ad.subtitleAz }}</span
-                  ><span class="round"
-                    ><svg aria-hidden="true" viewBox="0 0 24 24">
-                      <path d="M3 12h18m-7-7 7 7-7 7" /></svg></span
-                ></a>
-              } @else {
-                <a class="caption" [routerLink]="catalogPath(language())"
-                  ><span
-                    ><span class="label">{{ 'hero.selection' | transloco }}</span
-                    ><strong>{{ 'hero.browse' | transloco }}</strong></span
-                  ><span class="round"
-                    ><svg aria-hidden="true" viewBox="0 0 24 24">
-                      <path d="M3 12h18m-7-7 7 7-7 7" /></svg></span
-                ></a>
+            <div class="hero-actions">
+              <a class="button" [routerLink]="catalogPath(language())"
+                >{{ 'hero.browse' | transloco }} →</a
+              >
+              @if (brands().length) {
+                <div class="hints">
+                  @for (brand of brands(); track brand) {
+                    <button type="button" (click)="findBrand(brand)">{{ brand }}</button>
+                  }
+                </div>
               }
             </div>
-            @if (slideCount() > 1) {
-              <div class="pager">
-                <button
-                  type="button"
-                  [attr.aria-label]="'hero.previous' | transloco"
-                  (click)="turn(-1)"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M3 12h18m-7-7 7 7-7 7" />
-                  </svg></button
-                ><span>{{ slideNumber(slideIndex() + 1) }} / {{ slideNumber(slideCount()) }}</span
-                ><button
-                  type="button"
-                  [attr.aria-label]="'hero.next' | transloco"
-                  (click)="turn(1)"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M3 12h18m-7-7 7 7-7 7" />
-                  </svg>
-                </button>
-              </div>
-            }
           </div>
+          @if (banner(); as ad) {
+            <div
+              class="scene"
+              (touchstart)="swipeStart = $event.touches[0].clientX"
+              (touchend)="swipe($event)"
+            >
+              <a class="banner-card" [href]="ad.linkUrl || '#results'">
+                <img [src]="imagePath(ad.imageKey, 800)" alt="" fetchpriority="high" />
+                <span class="banner-copy">
+                  <strong>{{ language() === 'en' ? ad.titleEn : ad.titleAz }}</strong>
+                  <span>{{ language() === 'en' ? ad.subtitleEn : ad.subtitleAz }}</span>
+                  <span class="banner-cta"
+                    >{{ language() === 'en' ? ad.buttonTextEn : ad.buttonTextAz }} →</span
+                  >
+                </span>
+              </a>
+              @if (slideCount() > 1) {
+                <div class="pager" aria-live="polite">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'hero.previous' | transloco"
+                    (click)="turn(-1)"
+                  >
+                    ‹
+                  </button>
+                  <span>{{ slideIndex() + 1 }} / {{ slideCount() }}</span>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'hero.next' | transloco"
+                    (click)="turn(1)"
+                  >
+                    ›
+                  </button>
+                </div>
+              }
+            </div>
+          }
         </div>
       </section>
-      <div
-        class="container cats"
-        [class.expanded]="expanded()"
-        tabindex="-1"
-        id="categories"
-        role="group"
-        [attr.aria-label]="'catalog.categories' | transloco"
-      >
-        @for (category of content().categories; track category.id) {
-          <button
-            type="button"
-            class="tile"
-            [attr.aria-pressed]="categoryGroup()?.id === category.id"
-            (click)="chooseCategory(category)"
-          >
-            <img [src]="categoryThumbnail(category)" alt="" />
-            {{ localizedName(category, language()) }}
-          </button>
-        }
-        @if ((content().categories?.length ?? 0) > 5) {
-          <button
-            class="expand"
-            type="button"
-            [attr.aria-expanded]="expanded()"
-            [attr.aria-label]="(expanded() ? 'hero.less' : 'hero.more') | transloco"
-            (click)="expanded.set(!expanded())"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
-        }
-      </div>
+      @if (content().categories?.length) {
+        <div
+          class="container cats"
+          [class.expanded]="expanded()"
+          tabindex="-1"
+          id="categories"
+          role="group"
+          [attr.aria-label]="'catalog.categories' | transloco"
+        >
+          @for (category of content().categories; track category.id) {
+            <button
+              type="button"
+              class="tile"
+              [attr.aria-pressed]="categoryGroup()?.id === category.id"
+              (click)="chooseCategory(category)"
+            >
+              @if (category.imageKey) {
+                <img [src]="imagePath(category.imageKey, 400)" alt="" />
+              }
+              {{ localizedName(category, language()) }}
+            </button>
+          }
+          @if ((content().categories?.length ?? 0) > 5) {
+            <button
+              class="expand"
+              type="button"
+              [attr.aria-expanded]="expanded()"
+              [attr.aria-label]="(expanded() ? 'hero.less' : 'hero.more') | transloco"
+              (click)="expanded.set(!expanded())"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          }
+        </div>
+      }
     }
 
     @if (catalogOnly()) {
       <section class="collection-banner" aria-labelledby="collection-title">
-        <div class="container collection-heading">
+        <div
+          class="container collection-heading"
+          [class.collection-heading--art]="!!collectionImage()"
+        >
           <div class="collection-copy">
             <nav class="breadcrumbs" [attr.aria-label]="'nav.breadcrumbs' | transloco">
               <a [routerLink]="homePath(language())">{{ 'nav.home' | transloco }}</a>
@@ -279,9 +243,9 @@
               }
             }
           </div>
-          <div class="collection-art" aria-hidden="true">
-            <img [src]="collectionImage()" alt="" fetchpriority="high" /><span>✦</span>
-          </div>
+          @if (collectionImage(); as image) {
+            <div class="collection-art"><img [src]="image" alt="" fetchpriority="high" /></div>
+          }
           <div class="collection-search"><ng-container [ngTemplateOutlet]="searchForm" /></div>
         </div>
       </section>
@@ -335,9 +299,7 @@
                     [attr.aria-pressed]="!query().category"
                     (click)="navigate({ category: '', page: 1 })"
                   >
-                    <span class="all-emblem" aria-hidden="true"
-                      ><span class="rose-mark"></span></span
-                    >{{ 'catalog.all' | transloco }}
+                    {{ 'catalog.all' | transloco }}
                   </button>
                   @for (category of categories; track category.id) {
                     <button
@@ -346,7 +308,9 @@
                       [attr.aria-pressed]="categoryGroup()?.id === category.id"
                       (click)="navigate({ category: localizedSlug(category, language()), page: 1 })"
                     >
-                      <img [src]="categoryThumbnail(category)" alt="" />
+                      @if (category.imageKey) {
+                        <img [src]="imagePath(category.imageKey, 400)" alt="" />
+                      }
                       {{ localizedName(category, language()) }}
                       <span class="sr-only">{{ category.productCount }}</span>
                     </button>
@@ -463,10 +427,14 @@
             </ul>
           } @else {
             <div class="empty">
-              <p>{{ 'catalog.noResults' | transloco }}</p>
-              <button class="button button--outline" type="button" (click)="resetFilters()">
-                {{ 'catalog.reset' | transloco }}
-              </button>
+              <p>
+                {{ (hasFilters() ? 'catalog.noResults' : 'catalog.emptyInventory') | transloco }}
+              </p>
+              @if (hasFilters()) {
+                <button class="button button--outline" type="button" (click)="resetFilters()">
+                  {{ 'catalog.reset' | transloco }}
+                </button>
+              }
             </div>
           }
           @if (pageCount() > 1 || query().page > 1) {
@@ -518,13 +486,9 @@
                   class="audience-card"
                   [routerLink]="localizedPath('audience', audience, language())"
                 >
-                  <img
-                    [src]="
-                      audience.imageKey ? imagePath(audience.imageKey) : audienceArt[audience.code]
-                    "
-                    alt=""
-                    loading="lazy"
-                  />
+                  @if (audience.imageKey) {
+                    <img [src]="imagePath(audience.imageKey, 400)" alt="" loading="lazy" />
+                  }
                   <span
                     >{{ localizedName(audience, language()) }}
                     <span aria-hidden="true">↗</span></span
@@ -535,22 +499,7 @@
           </section>
         }
       }
-      @if (content().categories; as categories) {
-        @if (categories.length) {
-          <section class="container discovery-section" aria-labelledby="collections-heading">
-            <h2 id="collections-heading">{{ 'collection.categories' | transloco }}</h2>
-            <ul class="collection-links">
-              @for (category of categories; track category.id) {
-                <li>
-                  <a [routerLink]="localizedPath('category', category, language())">
-                    {{ localizedName(category, language()) }} <span aria-hidden="true">↗</span>
-                  </a>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-      }
+
       @for (shelf of content().shelves; track shelf.type) {
         <section class="container discovery-section" [attr.aria-labelledby]="'shelf-' + shelf.type">
           <h2 [id]="'shelf-' + shelf.type">{{ 'shelf.' + shelf.type | transloco }}</h2>

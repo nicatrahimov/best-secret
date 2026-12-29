@@ -1,5 +1,30 @@
 {
   "admin": {
+    "moreActions": "More",
+    "birmarket": {
+      "title": "BirMarket catalog",
+      "activeStores": "{{count}} active stores",
+      "manage": "Manage stores",
+      "sync": "Sync BirMarket",
+      "running": "Syncing…",
+      "background": "Checking the active store catalogs. You can leave this page while the sync runs.",
+      "requestFailed": "Could not complete the request. Check the store link or retry.",
+      "listings": "Listings checked",
+      "added": "New products",
+      "addedVariants": "New variants",
+      "available": "Available again",
+      "unavailable": "Now unavailable",
+      "skipped": "Existing skipped",
+      "absenceWithheld": "Missing-product updates were paused to avoid marking products unavailable from an incomplete or suspicious catalog scan.",
+      "issues": "Warnings ({{count}})",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "noStores": "No BirMarket stores yet.",
+      "name": "Store name",
+      "link": "Merchant link",
+      "addStore": "Add store",
+      "disabledHint": "Disabled stores are not checked; their last known product availability is retained."
+    },
     "management": {
       "categories": "Categories",
       "audiences": "Audiences",
@@ -241,6 +266,7 @@
     "priceAsc": "Price low to high",
     "priceDesc": "Price high to low",
     "results": "{{count}} products",
+    "emptyInventory": "The catalog is being updated. Please check back soon.",
     "noResults": "No products match your search.",
     "failure": "Products could not be loaded.",
     "categoryFailure": "Categories could not be loaded.",

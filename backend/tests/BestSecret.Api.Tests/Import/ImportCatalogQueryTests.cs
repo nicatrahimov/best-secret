@@ -35,7 +35,8 @@ public sealed class ImportCatalogQueryTests
         schema.QueryAsync(Arg.Any<string>()).Returns(true);
         var products = Substitute.For<IBestSecretQuery<ImportedProductReference>>();
         var product = new ImportedProductReference(Guid.CreateVersion7(), "ref-1", null);
-        products.QueryAsync(Arg.Any<string>()).Returns([product]);
+        var manual = new ImportedProductReference(Guid.CreateVersion7(), null, null, "Brand", "Name", "Name");
+        products.QueryAsync(Arg.Any<string>()).Returns([product, manual]);
         var categories = Substitute.For<IGetAdminCategoryTreeQuery>();
         var category = new AdminCategoryNodeModel(Guid.CreateVersion7(), null, "Ətir", "Perfume", "etir", "perfume", null, true, 0, 0, []);
         categories.QueryAsync().Returns([category]);
@@ -47,5 +48,7 @@ public sealed class ImportCatalogQueryTests
 
         Assert.Same(state.Categories["etir"], state.Categories["perfume"]);
         Assert.Equal(product, state.Products["ref-1"]);
+        Assert.Single(state.Products);
+        Assert.Contains(manual, state.ExistingProducts);
     }
 }

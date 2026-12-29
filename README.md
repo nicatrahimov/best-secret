@@ -58,6 +58,44 @@ On Windows, use Windows PowerShell 5.1 or newer, Docker Desktop, the .NET 10 SDK
 
 The script starts PostgreSQL, the API at port 5080, and Angular at port 4200. It installs frontend dependencies when needed and prints the storefront and admin addresses once they are ready. Press Ctrl+C to stop the API and Angular. PostgreSQL and its data stay available for the next run. See the [production deployment guide](deploy/README.md) for the VPS workflow.
 
+### Logs
+
+All local API and scraper logs are written to `logs/` at the repository root, regardless of the process working directory. Published applications outside the repository default to a `logs/` directory beside the executable. Set the process environment variable `BESTSECRET_LOG_DIR` before starting the applications to override the directory (relative values are resolved against the same root). This works on Windows, Linux and macOS.
+
+- `logs/api.log`: API startup, errors and BirMarket sync progress, warnings and results.
+- `logs/scraper.log`: standalone scraper progress and results.
+- `logs/import.log` and `logs/admin-maintenance.log`: API command-line maintenance.
+- `logs/api-console.log`, `logs/api-console-error.log`, `logs/web.log`, `logs/web-error.log`: raw process output when using `dev.ps1`.
+
+NLog rotates its files daily or at 10 MB and retains up to 30 archives per log in `logs/archive/`. The development script archives its previous raw process output at startup. Logs are excluded from Git. To follow API logs live:
+
+```powershell
+Get-Content ./logs/api.log -Tail 100 -Wait
+```
+
+On Linux/macOS use `tail -f logs/api.log`.
+
+`ADMIN__PASSWORD` seeds the first admin only. If the local admin already exists, changing `.env` does not change its stored password. To explicitly reset the configured development admin (with PostgreSQL running):
+
+```powershell
+dotnet run --project backend/src/BestSecret.Api -- reset-dev-admin-password
+```
+
+The command is restricted to Development and the local `bestsecret` database on port 5433. It only updates the configured existing admin password, invalidating that account's previous sessions; it never deletes any data or creates additional users.
+
+## Catalog Import
+
+The [BirMarket catalog scraper](backend/src/BestSecret.CatalogScraper/README.md) collects products from the Bestsecret and TREND merchant catalogs. It imports only new products, leaving existing products untouched. Preview before applying:
+
+```powershell
+dotnet run --project backend/src/BestSecret.CatalogScraper -c Release -- --max-pages 1
+dotnet run --project backend/src/BestSecret.CatalogScraper -c Release -- --apply
+```
+
+For ongoing availability synchronization open **Admin → Products → BirMarket catalog**. Add or enable/disable merchant links and click **Sync BirMarket**. New products become drafts and existing BirMarket variants are marked available/unavailable based on verified merchant catalog presence. The sync runs in the background and never deletes products.
+
+Development demo catalog seeding has been removed. Use the scraper's `--clear-demo` preview and `--clear-demo --apply` to remove existing local demo records without touching real catalog products or admin data.
+
 ## Order Flow
 
 ```mermaid

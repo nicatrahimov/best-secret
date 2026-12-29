@@ -45,7 +45,9 @@
                   [routerLink]="localizedPath('category', group, language())"
                   [attr.aria-current]="group.id === currentCategory() ? 'true' : null"
                 >
-                  <img [src]="categoryThumbnail(group)" alt="" loading="lazy" />
+                  @if (categoryThumbnail(group); as image) {
+                    <img [src]="image" alt="" loading="lazy" />
+                  }
                   <span class="group-name">{{ localizedName(group, language()) }}</span>
                   <span class="count">{{ group.productCount }}</span>
                 </a>

@@ -23,10 +23,12 @@ import {
   productStatuses,
 } from './admin-api';
 import { AdminLanguage } from './admin-language';
+import { AdminBirMarket } from './admin-birmarket';
 
 @Component({
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, TranslocoPipe],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, TranslocoPipe, AdminBirMarket],
   templateUrl: './admin-products.html',
+  styleUrl: './admin-products.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminProducts {
@@ -78,6 +80,11 @@ export class AdminProducts {
     const input = this.form.getRawValue();
     this.filters.set({ ...input, q: input.q.trim(), page: 1 });
     this.mutationFailed.set(false);
+  }
+
+  protected refreshAfterSync() {
+    this.products.reload();
+    this.options.reload();
   }
 
   protected page(number: number) {

@@ -35,7 +35,6 @@ import {
 } from '../../../core/storefront-api';
 import { formatCartMoney } from '../../../core/cart/whatsapp-order';
 import { homeAlternates, StorefrontSeo } from '../../../core/storefront-seo';
-import { categoryArt, categoryThumbnail } from '../shared/category-art';
 import { ProductCard } from '../shared/product-card';
 import { StoreFooter } from '../shared/store-footer';
 import { StoreHeader } from '../shared/store-header';
@@ -72,7 +71,6 @@ export class Storefront {
   protected readonly localizedName = localizedName;
   protected readonly localizedPath = localizedPath;
   protected readonly localizedSlug = localizedSlug;
-  protected readonly categoryThumbnail = categoryThumbnail;
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -119,12 +117,8 @@ export class Storefront {
     return state?.status === 'ready' ? state.collection : null;
   });
   protected readonly collectionImage = computed(() => {
-    const group = this.collection();
-    if (!group) return '/atelier/light.webp';
-    if (group.item.imageKey) return imagePath(group.item.imageKey, 800);
-    if (group.kind === 'audience')
-      return this.audienceArt[group.item.code] ?? '/atelier/light.webp';
-    return categoryArt(group.parent?.slugEn ?? group.item.slugEn);
+    const key = this.collection()?.item.imageKey;
+    return key ? imagePath(key, 800) : null;
   });
   protected readonly collectionProblem = computed(() => {
     const state = this.content().collection;
@@ -141,11 +135,6 @@ export class Storefront {
   protected readonly discovery = computed(
     () => !this.catalogOnly() && !hasCatalogFilters(this.query()) && this.query().page === 1,
   );
-  protected readonly audienceArt: Record<string, string> = {
-    men: '/images/poc-men.webp',
-    women: '/images/poc-women.webp',
-    kids: '/images/poc-kids.webp',
-  };
   private readonly filteredCategory = computed(() => {
     const group = this.categoryGroup();
     return (
@@ -168,20 +157,12 @@ export class Storefront {
     );
   });
 
-  private readonly photos = ['/atelier/amber.webp', '/atelier/pink.webp', '/atelier/noir.webp'];
-  protected readonly slideCount = computed(
-    () => this.content().banners?.length || this.photos.length,
-  );
+  protected readonly slideCount = computed(() => this.content().banners?.length ?? 0);
   protected readonly slideIndex = linkedSignal({
     source: this.slideCount,
     computation: (): number => 0,
   });
-  protected readonly changed = signal(false);
   protected readonly banner = computed(() => this.content().banners?.[this.slideIndex()]);
-  protected readonly slideImage = computed(() => {
-    const banner = this.banner();
-    return banner ? imagePath(banner.imageKey, 1600) : this.photos[this.slideIndex()];
-  });
   protected readonly brands = computed(() =>
     [
       ...new Set(
@@ -258,36 +239,24 @@ export class Storefront {
           en: catalogPagePath(paths.en, page),
         },
         index,
-        this.catalogOnly() ? undefined : { image: '/atelier/amber.webp' },
+        this.banner() ? { image: imagePath(this.banner()!.imageKey, 800) } : undefined,
       );
     });
   }
 
   protected readonly expanded = signal(false);
+  protected readonly hasFilters = computed(() => hasCatalogFilters(this.query()));
   protected money(value: number) {
     return formatCartMoney(value, this.language(), this.currency());
   }
 
   protected turn(step: number) {
-    this.changed.set(true);
+    if (this.slideCount() < 2) return;
     this.slideIndex.update((i) => (i + step + this.slideCount()) % this.slideCount());
-  }
-  protected slideNumber(n: number) {
-    return String(n).padStart(2, '0');
   }
   protected swipe(event: TouchEvent) {
     const dx = event.changedTouches[0].clientX - this.swipeStart;
     if (Math.abs(dx) > 50 && this.slideCount() > 1) this.turn(dx < 0 ? 1 : -1);
-  }
-  protected tilt(event: PointerEvent, portrait: HTMLElement) {
-    if (
-      event.pointerType !== 'mouse' ||
-      this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      return;
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    portrait.style.setProperty('--x', ((event.clientX - rect.left) / rect.width - 0.5) * 4 + '%');
-    portrait.style.setProperty('--y', ((event.clientY - rect.top) / rect.height - 0.5) * 4 + '%');
   }
   protected chooseCategory(category: Category) {
     const slug =

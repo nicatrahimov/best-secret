@@ -47,12 +47,12 @@ a:is(:hover, [aria-current]) {
 .group a {
   flex: 1;
   min-width: 0;
-  gap: 15px;
-  padding-block: 10px;
+  gap: 10px;
+  padding-block: 5px;
 }
 .group img {
   flex: none;
-  width: 50px;
+  width: 36px;
   aspect-ratio: 1;
   border-radius: 50%;
   object-fit: cover;
@@ -66,7 +66,7 @@ a:is(:hover, [aria-current]) {
 .group-name {
   flex: 1;
   min-width: 0;
-  font: 600 1.5rem/1.1 var(--display);
+  font: 500 1rem/1.2 var(--body);
 }
 .count {
   color: var(--muted);

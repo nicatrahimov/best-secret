@@ -47,6 +47,9 @@ CodeCoverage/
 # MSBuild Binary and Structured Log
 *.binlog
 
+# Runtime logs
+[Ll]ogs/
+
 # MSTest test Results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
@@ -66,3 +69,5 @@ deploy/.env
 
 # Local uploaded images (dev)
 backend/src/BestSecret.Api/data/
+
+best-secret-key.pem

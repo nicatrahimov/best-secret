@@ -1,5 +1,30 @@
 {
   "admin": {
+    "moreActions": "Əlavə",
+    "birmarket": {
+      "title": "BirMarket kataloqu",
+      "activeStores": "{{count}} aktiv mağaza",
+      "manage": "Mağazaları idarə et",
+      "sync": "BirMarket sinxronlaşdır",
+      "running": "Sinxronlaşdırılır…",
+      "background": "Aktiv mağazaların kataloqları yoxlanılır. Proses işləyərkən səhifədən çıxa bilərsiniz.",
+      "requestFailed": "Sorğu tamamlanmadı. Mağaza linkini yoxlayın və ya yenidən cəhd edin.",
+      "listings": "Yoxlanılan elanlar",
+      "added": "Yeni məhsullar",
+      "addedVariants": "Yeni variantlar",
+      "available": "Yenidən mövcud",
+      "unavailable": "Artıq mövcud deyil",
+      "skipped": "Təkrar məhsullar",
+      "absenceWithheld": "Natamam və ya şübhəli kataloq yoxlamasına görə mövcud olmayan məhsulların yenilənməsi dayandırıldı.",
+      "issues": "Xəbərdarlıqlar ({{count}})",
+      "enabled": "Aktiv",
+      "disabled": "Deaktiv",
+      "noStores": "BirMarket mağazası yoxdur.",
+      "name": "Mağaza adı",
+      "link": "Mağaza linki",
+      "addStore": "Mağaza əlavə et",
+      "disabledHint": "Deaktiv mağazalar yoxlanılmır; məhsulların son məlum mövcudluğu saxlanılır."
+    },
     "management": {
       "categories": "Kateqoriyalar",
       "audiences": "Auditoriyalar",
@@ -241,6 +266,7 @@
     "priceAsc": "Qiymət artan",
     "priceDesc": "Qiymət azalan",
     "results": "{{count}} məhsul",
+    "emptyInventory": "Kataloq yenilənir. Zəhmət olmasa, daha sonra yenidən baxın.",
     "noResults": "Uyğun məhsul tapılmadı.",
     "failure": "Məhsulları yükləmək mümkün olmadı.",
     "categoryFailure": "Kateqoriyaları yükləmək mümkün olmadı.",

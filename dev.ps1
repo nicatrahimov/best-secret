@@ -19,6 +19,19 @@ function Start-DevProcess {
             $original[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
             [Environment]::SetEnvironmentVariable($key, $Environment[$key], 'Process')
         }
+        foreach ($name in "$LogName.log", "$LogName-error.log") {
+            $current = Join-Path $logDir $name
+            if ((Test-Path -LiteralPath $current -PathType Leaf) -and (Get-Item -LiteralPath $current).Length -gt 0) {
+                $archive = Join-Path $logDir 'archive'
+                New-Item -Path $archive -ItemType Directory -Force | Out-Null
+                $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff')
+                $prefix = [IO.Path]::GetFileNameWithoutExtension($name)
+                Move-Item -LiteralPath $current -Destination (Join-Path $archive "$prefix-$stamp-$([Guid]::NewGuid().ToString('N')).log")
+                Get-ChildItem -LiteralPath $archive -File -Filter "$prefix-????????-??????-???-*.log" |
+                    Sort-Object LastWriteTimeUtc -Descending | Select-Object -Skip 30 |
+                    ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+            }
+        }
         $options = @{
             FilePath = $Command
             ArgumentList = $Arguments
@@ -82,16 +95,19 @@ try {
     }
     if (-not $ready) { throw 'PostgreSQL did not become ready.' }
 
-    $logDir = Join-Path ([IO.Path]::GetTempPath()) "bestsecret-dev-$PID"
+    $logDir = if ([string]::IsNullOrWhiteSpace($env:BESTSECRET_LOG_DIR)) { 'logs' } else { $env:BESTSECRET_LOG_DIR }
+    if (-not [IO.Path]::IsPathRooted($logDir)) { $logDir = Join-Path $PSScriptRoot $logDir }
+    $logDir = [IO.Path]::GetFullPath($logDir)
     New-Item -Path $logDir -ItemType Directory -Force | Out-Null
     Write-Host "Starting Best Secret. Logs are in $logDir"
 
     $images = if ($env:STORAGE__IMAGESPATH) { $env:STORAGE__IMAGESPATH } else { 'data/images' }
     if (-not [IO.Path]::IsPathRooted($images)) { $images = Join-Path $api $images }
-    $processes += Start-DevProcess dotnet 'run --no-launch-profile' $api 'api' @{
+    $processes += Start-DevProcess dotnet 'run --no-launch-profile' $api 'api-console' @{
         ASPNETCORE_ENVIRONMENT = 'Development'
         DOTNET_ENVIRONMENT = 'Development'
         STORAGE__IMAGESPATH = $images
+        BESTSECRET_LOG_DIR = $logDir
     }
     $processes += Start-DevProcess node 'node_modules/@angular/cli/bin/ng.js serve --port 4200' $frontend 'web' @{
         DEV_IMAGE_ROOT = $images

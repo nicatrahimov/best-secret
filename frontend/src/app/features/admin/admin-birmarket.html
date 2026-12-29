@@ -1,0 +1,148 @@
+<section class="admin-card admin-birmarket" aria-labelledby="birmarket-heading">
+  <div class="admin-birmarket-heading">
+    <div>
+      <h2 id="birmarket-heading">{{ 'admin.birmarket.title' | transloco }}</h2>
+      <p class="admin-birmarket-muted">
+        {{ 'admin.birmarket.activeStores' | transloco: { count: enabledCount() } }}
+        @if (status()?.finishedAt; as finished) {
+          · {{ finished | date: 'short' }}
+        }
+      </p>
+    </div>
+    <div class="admin-actions">
+      <button
+        class="admin-button"
+        type="button"
+        [attr.aria-expanded]="expanded()"
+        (click)="toggleExpanded()"
+      >
+        {{ 'admin.birmarket.manage' | transloco }}
+      </button>
+      <button
+        class="admin-button admin-button--primary"
+        type="button"
+        [disabled]="running() || saving() || enabledCount() === 0 || pollingFailed()"
+        (click)="start()"
+      >
+        @if (running()) {
+          <span class="admin-birmarket-spinner" aria-hidden="true"></span>
+        }
+        {{ (running() ? 'admin.birmarket.running' : 'admin.birmarket.sync') | transloco }}
+      </button>
+    </div>
+  </div>
+  @if (running()) {
+    <p role="status" class="admin-birmarket-muted">
+      {{ 'admin.birmarket.background' | transloco }}
+    </p>
+  }
+  @if (failed() || pollingFailed() || stores.error()) {
+    <p class="admin-alert" role="alert">{{ 'admin.birmarket.requestFailed' | transloco }}</p>
+    @if (stores.error()) {
+      <button type="button" class="admin-button" (click)="stores.reload()">
+        {{ 'admin.retry' | transloco }}
+      </button>
+    }
+  }
+  @if (status()?.error; as message) {
+    <p class="admin-alert" role="alert">{{ message }}</p>
+  }
+  @if (status()?.result; as result) {
+    <dl class="admin-birmarket-results" aria-live="polite">
+      <div>
+        <dt>{{ 'admin.birmarket.listings' | transloco }}</dt>
+        <dd>{{ result.listings }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'admin.birmarket.added' | transloco }}</dt>
+        <dd>{{ result.addedProducts }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'admin.birmarket.addedVariants' | transloco }}</dt>
+        <dd>{{ result.addedVariants }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'admin.birmarket.available' | transloco }}</dt>
+        <dd>{{ result.availableVariants }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'admin.birmarket.unavailable' | transloco }}</dt>
+        <dd>{{ result.unavailableVariants }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'admin.birmarket.skipped' | transloco }}</dt>
+        <dd>{{ result.skipped }}</dd>
+      </div>
+    </dl>
+    @if (!result.absenceApplied) {
+      <p class="admin-alert" role="status">{{ 'admin.birmarket.absenceWithheld' | transloco }}</p>
+    }
+    @if (result.issues.length) {
+      <details class="admin-birmarket-issues">
+        <summary>
+          {{ 'admin.birmarket.issues' | transloco: { count: result.issues.length } }}
+        </summary>
+        <ul>
+          @for (issue of result.issues; track $index) {
+            <li>{{ issue }}</li>
+          }
+        </ul>
+      </details>
+    }
+  }
+  @if (expanded()) {
+    <div class="admin-birmarket-manage">
+      @if (stores.hasValue()) {
+        <ul class="admin-birmarket-stores">
+          @for (store of stores.value(); track store.id) {
+            <li>
+              <div>
+                <strong>{{ store.name }}</strong
+                ><a [href]="store.catalogUrl" target="_blank" rel="noopener noreferrer">{{
+                  store.catalogUrl
+                }}</a>
+              </div>
+              <button
+                type="button"
+                class="admin-button admin-toggle"
+                [attr.aria-pressed]="store.isEnabled"
+                [disabled]="running() || saving()"
+                (click)="toggle(store)"
+              >
+                {{
+                  (store.isEnabled ? 'admin.birmarket.enabled' : 'admin.birmarket.disabled')
+                    | transloco
+                }}
+              </button>
+            </li>
+          } @empty {
+            <li>{{ 'admin.birmarket.noStores' | transloco }}</li>
+          }
+        </ul>
+      }
+      <form class="admin-birmarket-form" [formGroup]="form" (ngSubmit)="add()">
+        <label
+          >{{ 'admin.birmarket.name' | transloco
+          }}<input formControlName="name" maxlength="100" required
+        /></label>
+        <label
+          >{{ 'admin.birmarket.link' | transloco
+          }}<input
+            type="url"
+            formControlName="catalogUrl"
+            maxlength="500"
+            placeholder="https://birmarket.az/merchant/…"
+            required
+        /></label>
+        <button
+          type="submit"
+          class="admin-button admin-button--primary"
+          [disabled]="form.invalid || running() || saving()"
+        >
+          {{ 'admin.birmarket.addStore' | transloco }}
+        </button>
+      </form>
+      <p class="admin-birmarket-muted">{{ 'admin.birmarket.disabledHint' | transloco }}</p>
+    </div>
+  }
+</section>

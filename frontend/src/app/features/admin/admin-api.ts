@@ -77,6 +77,34 @@ export interface AdminProductFilters {
   page: number;
 }
 
+export interface BirMarketStore {
+  id: string;
+  name: string;
+  catalogUrl: string;
+  isEnabled: boolean;
+}
+
+export interface BirMarketSyncResult {
+  stores: number;
+  listings: number;
+  addedProducts: number;
+  addedVariants: number;
+  availableVariants: number;
+  unavailableVariants: number;
+  skipped: number;
+  absenceApplied: boolean;
+  issues: string[];
+}
+
+export interface BirMarketSyncStatus {
+  id: string | null;
+  state: 'idle' | 'queued' | 'running' | 'completed' | 'failed';
+  startedAt: string | null;
+  finishedAt: string | null;
+  result: BirMarketSyncResult | null;
+  error: string | null;
+}
+
 export interface AdminVariantInput {
   id: string | null;
   volume: string | null;
@@ -270,6 +298,36 @@ export class AdminApi {
           ...(audience && { audience }),
         },
       }),
+    );
+  }
+
+  birMarketStores() {
+    return this.get<BirMarketStore[]>('/birmarket/stores');
+  }
+
+  addBirMarketStore(name: string, catalogUrl: string) {
+    return this.authorized(
+      this.http.post<BirMarketStore>(
+        adminRoot + '/birmarket/stores',
+        { name, catalogUrl },
+        browserOnly,
+      ),
+    );
+  }
+
+  setBirMarketStoreEnabled(id: string, isEnabled: boolean) {
+    return this.authorized(
+      this.http.patch<void>(`${adminRoot}/birmarket/stores/${id}`, { isEnabled }, browserOnly),
+    );
+  }
+
+  birMarketSyncStatus() {
+    return this.get<BirMarketSyncStatus>('/birmarket/sync');
+  }
+
+  startBirMarketSync() {
+    return this.authorized(
+      this.http.post<BirMarketSyncStatus>(adminRoot + '/birmarket/sync', {}, browserOnly),
     );
   }
 

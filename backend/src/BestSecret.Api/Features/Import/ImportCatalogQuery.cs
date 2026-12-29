@@ -15,9 +15,9 @@ internal sealed class ImportCatalogQuery(
 
     // Looking through JSON also supports a dry run against a database that has not applied the import migration yet.
     private const string ImportedProductsSql = """
-        SELECT p.id AS "Id", p.external_ref AS "ExternalRef", to_jsonb(p)->>'import_image_urls' AS "ImageUrlsJson"
+        SELECT p.id AS "Id", p.external_ref AS "ExternalRef", to_jsonb(p)->>'import_image_urls' AS "ImageUrlsJson",
+               p.brand AS "Brand", p.name_az AS "NameAz", p.name_en AS "NameEn"
         FROM products p
-        WHERE p.external_ref IS NOT NULL
         """;
 
     public async Task<ImportCatalogState> QueryAsync()
@@ -43,8 +43,10 @@ internal sealed class ImportCatalogQuery(
         }
 
         var audiences = (await audiencesQuery.QueryAsync()).ToDictionary(row => row.Code, row => row.Id, StringComparer.OrdinalIgnoreCase);
-        var products = (await productQuery.QueryAsync(ImportedProductsSql)).ToDictionary(row => row.ExternalRef, StringComparer.Ordinal);
-        return new ImportCatalogState(categories, audiences, products);
+        var existingProducts = await productQuery.QueryAsync(ImportedProductsSql);
+        var products = existingProducts.Where(row => row.ExternalRef is not null)
+            .ToDictionary(row => row.ExternalRef!, StringComparer.Ordinal);
+        return new ImportCatalogState(categories, audiences, products) { ExistingProducts = existingProducts };
     }
 
     private void AddSlugs(Dictionary<string, AdminCategoryNodeModel> categories, AdminCategoryNodeModel item)

@@ -90,6 +90,40 @@ describe('Admin API', () => {
     change.flush(null);
   });
 
+  it('manages BirMarket stores and starts and reads background sync status', () => {
+    const store = {
+      id: 'store-id',
+      name: 'TREND',
+      catalogUrl: 'https://birmarket.az/merchant/16289-trend',
+      isEnabled: true,
+    };
+    api.birMarketStores().subscribe();
+    http.expectOne({ method: 'GET', url: '/api/v1/admin/birmarket/stores' }).flush([store]);
+    api.addBirMarketStore(store.name, store.catalogUrl).subscribe();
+    const add = http.expectOne({ method: 'POST', url: '/api/v1/admin/birmarket/stores' });
+    expect(add.request.body).toEqual({ name: store.name, catalogUrl: store.catalogUrl });
+    add.flush(store);
+    api.setBirMarketStoreEnabled(store.id, false).subscribe();
+    const toggle = http.expectOne({
+      method: 'PATCH',
+      url: '/api/v1/admin/birmarket/stores/store-id',
+    });
+    expect(toggle.request.body).toEqual({ isEnabled: false });
+    toggle.flush(null);
+    const status = {
+      id: 'job-id',
+      state: 'queued',
+      startedAt: null,
+      finishedAt: null,
+      result: null,
+      error: null,
+    };
+    api.startBirMarketSync().subscribe();
+    http.expectOne({ method: 'POST', url: '/api/v1/admin/birmarket/sync' }).flush(status);
+    api.birMarketSyncStatus().subscribe();
+    http.expectOne({ method: 'GET', url: '/api/v1/admin/birmarket/sync' }).flush(status);
+  });
+
   it('sends the complete sibling order and the single-image multipart field', () => {
     api.reorderCategories('parent', ['second', 'first']).subscribe();
     const reorder = http.expectOne({ method: 'PUT', url: '/api/v1/admin/categories/order' });

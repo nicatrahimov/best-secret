@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using BestSecret.Api.DevSeed.Entries;
+using BestSecret.Api.Features.Import.Entries;
 using BestSecret.Categories.Commands;
 using BestSecret.Categories.Models;
 using BestSecret.Common.Exceptions;
@@ -24,9 +24,10 @@ internal sealed class CatalogImportCommand(
     ISaveProductCommand saveProduct,
     IImportProductMapper mapper,
     IImportImageAddressPolicy imagePolicy,
-    IImportImageDownloader downloader) : ICatalogImportCommand
+    IImportImageDownloader downloader,
+    IImportProductIdentity identity) : ICatalogImportCommand
 {
-    public async Task<ImportReport> ExecuteAsync(string path, bool dryRun, CancellationToken cancellationToken)
+    public async Task<ImportReport> ExecuteAsync(string path, bool dryRun, CancellationToken cancellationToken, bool onlyNew = false)
     {
         var input = await file.ReadAsync(path, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -34,7 +35,14 @@ internal sealed class CatalogImportCommand(
         {
             migrator.Migrate();
         }
+        return await ImportAsync(input, dryRun, onlyNew, cancellationToken);
+    }
 
+    public Task<ImportReport> ExecuteAsync(CatalogFile catalog, CancellationToken cancellationToken) =>
+        ImportAsync(new ImportInput(catalog, []), false, true, cancellationToken);
+
+    private async Task<ImportReport> ImportAsync(ImportInput input, bool dryRun, bool onlyNew, CancellationToken cancellationToken)
+    {
         var state = await catalogQuery.QueryAsync();
         var results = input.Errors.ToBuilder();
         var duplicateCategories = input.Catalog.Categories.GroupBy(entry => CategoryKey(entry.Key))
@@ -47,10 +55,27 @@ internal sealed class CatalogImportCommand(
 
         var duplicateProducts = input.Catalog.Products.GroupBy(entry => entry.ExternalRef?.Trim() ?? string.Empty, StringComparer.Ordinal)
             .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        var references = new HashSet<string>(state.Products.Keys, StringComparer.Ordinal);
+        var names = state.ExistingProducts.SelectMany(product => identity.Keys(product.Brand, product.NameAz, product.NameEn))
+            .ToHashSet(StringComparer.Ordinal);
         foreach (var entry in input.Catalog.Products)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            results.Add(await ImportProductAsync(entry, state, duplicateProducts, dryRun, cancellationToken));
+            var reference = entry.ExternalRef?.Trim() ?? string.Empty;
+            var keys = onlyNew ? identity.Keys(entry.Brand, entry.NameAz, entry.NameEn) : [];
+            if (onlyNew && (references.Contains(reference) || keys.Any(names.Contains)))
+            {
+                results.Add(new ImportItemResult("product", reference, "skipped", false, ["Product already exists (external reference or normalized brand/name)."]));
+                continue;
+            }
+
+            var result = await ImportProductAsync(entry, state, onlyNew ? new HashSet<string>(StringComparer.Ordinal) : duplicateProducts, dryRun, cancellationToken);
+            results.Add(result);
+            if (onlyNew && result.Status == "created")
+            {
+                references.Add(reference);
+                names.UnionWith(keys);
+            }
         }
 
         return new ImportReport(dryRun, results.ToImmutable());
