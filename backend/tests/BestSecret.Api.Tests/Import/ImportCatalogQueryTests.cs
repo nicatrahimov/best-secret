@@ -20,7 +20,7 @@ public sealed class ImportCatalogQueryTests
 
         var state = await query.QueryAsync();
 
-        Assert.Equal(new[] { "kids", "men", "women" }, state.Audiences.Keys.Order());
+        Assert.Equal(new[] { "general", "kids", "men", "women" }, state.Audiences.Keys.Order());
         Assert.Empty(state.Products);
         Assert.Empty(state.Categories);
         Assert.Empty(categories.ReceivedCalls());

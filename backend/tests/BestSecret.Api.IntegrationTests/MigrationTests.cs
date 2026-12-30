@@ -34,7 +34,7 @@ public sealed class MigrationTests(BestSecretApiFactory factory) : IClassFixture
 
         Assert.Equal(
         [
-            "admin_users", "audiences", "banners", "birmarket_source_links", "birmarket_stores", "categories", "product_audiences", "product_categories",
+            "admin_notification_reads", "admin_notifications", "admin_users", "audiences", "banners", "birmarket_failed_imports", "birmarket_source_links", "birmarket_stores", "birmarket_sync_warnings", "categories", "product_audiences", "product_categories",
             "product_images", "product_variants", "products", "schemaversions", "store_settings"
         ], tables);
     }
@@ -53,7 +53,7 @@ public sealed class MigrationTests(BestSecretApiFactory factory) : IClassFixture
                 rows.Add((reader.GetString(0), reader.GetInt32(1)));
             }
 
-            Assert.Equal([("men", 1), ("women", 2), ("kids", 3)], rows);
+            Assert.Equal([("men", 1), ("women", 2), ("kids", 3), ("general", 4)], rows);
         }
 
         await using var settings = new NpgsqlCommand("SELECT id, whatsapp_number, currency_code FROM store_settings", connection);

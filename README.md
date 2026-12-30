@@ -63,6 +63,8 @@ The script starts PostgreSQL, the API at port 5080, and Angular at port 4200. It
 All local API and scraper logs are written to `logs/` at the repository root, regardless of the process working directory. Published applications outside the repository default to a `logs/` directory beside the executable. Set the process environment variable `BESTSECRET_LOG_DIR` before starting the applications to override the directory (relative values are resolved against the same root). This works on Windows, Linux and macOS.
 
 - `logs/api.log`: API startup, errors and BirMarket sync progress, warnings and results.
+- `logs/birmarket-sync.log`: BirMarket catalog scans, automatic imports, reconciliation and outcomes.
+- `logs/birmarket-failed.log`: failed product imports with BirMarket product links, merchant, stage, HTTP status and error.
 - `logs/scraper.log`: standalone scraper progress and results.
 - `logs/import.log` and `logs/admin-maintenance.log`: API command-line maintenance.
 - `logs/api-console.log`, `logs/api-console-error.log`, `logs/web.log`, `logs/web-error.log`: raw process output when using `dev.ps1`.
@@ -92,7 +94,13 @@ dotnet run --project backend/src/BestSecret.CatalogScraper -c Release -- --max-p
 dotnet run --project backend/src/BestSecret.CatalogScraper -c Release -- --apply
 ```
 
-For ongoing availability synchronization open **Admin → Products → BirMarket catalog**. Add or enable/disable merchant links and click **Sync BirMarket**. New products become drafts and existing BirMarket variants are marked available/unavailable based on verified merchant catalog presence. The sync runs in the background and never deletes products.
+For ongoing synchronization open **Admin → Products → BirMarket catalog**. Add or enable/disable merchant links, set their numeric price priority (lowest number wins), and click **Sync BirMarket**. New products with verified names, category, audience, a price and at least one valid image are automatically published. The source name is used in both languages when no translation is available; unknown classifications use Other and General (General is internal, not a public audience filter). Prices and stock of BirMarket-linked variants update only when an administrator starts sync. Manual products are not touched, and products are never deleted.
+
+The **Failed imports** section stores source links, merchant, error stage, HTTP status, failed-run count, and timestamps. A sync retries outstanding failures and incomplete imported products; **Retry failures** checks current merchant listings but imports only outstanding failed sources. Transient product and image HTTP failures are retried up to three total attempts. A product with at least one valid image can be published, and later retry appends missing images without removing previously imported ones. Retry-only does not mark unrelated products out of stock.
+
+The admin products page identifies incomplete drafts by missing Azerbaijani/English names, category, audience and default variant. BirMarket synchronization reports failed imports, incomplete drafts and catalog safety warnings; the latest 50 warnings are available in a separate admin section and persist in PostgreSQL across restarts. Existing duplicate products are not reported as errors.
+
+The admin header's notification bell shows the latest 50 synchronization outcomes and each administrator's unread count. Read state is persisted separately per administrator. In **Products**, select individual rows or the current page to bulk activate/deactivate, assign categories or assign audiences. Assignment adds by default; explicitly choosing replacement removes the previous assignments for that field. Bulk edits are atomic and incomplete products cannot be activated.
 
 Development demo catalog seeding has been removed. Use the scraper's `--clear-demo` preview and `--clear-demo --apply` to remove existing local demo records without touching real catalog products or admin data.
 

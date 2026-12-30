@@ -66,6 +66,12 @@ internal sealed class BirMarketParser : IBirMarketParser
         var name = Text(heading.Groups["name"].Value);
         string? brand = null;
         string? description = null;
+        string? category = null;
+        string? audience = null;
+        string? color = null;
+        string? colorCode = null;
+        string? breadcrumb = null;
+        var foundProduct = false;
         var images = ImmutableList.CreateBuilder<string>();
 
         foreach (Match script in Matches(html, @"<script\b(?<attributes>[^>]*)>(?<json>.*?)</script\s*>"))
@@ -77,6 +83,8 @@ internal sealed class BirMarketParser : IBirMarketParser
             try
             {
                 using var json = JsonDocument.Parse(script.Groups["json"].Value);
+                breadcrumb ??= ReadBreadcrumb(json.RootElement);
+                if (foundProduct) continue;
                 var product = FindProduct(json.RootElement);
                 if (product is not { } value)
                 {
@@ -89,11 +97,26 @@ internal sealed class BirMarketParser : IBirMarketParser
                     brand = String(brandValue, "name");
                 }
                 description = String(value, "description");
+                category = String(value, "category");
+                audience = String(value, "audience");
+                color = String(value, "color");
+                if (value.TryGetProperty("audience", out var audienceValue) && audienceValue.ValueKind == JsonValueKind.Object)
+                    audience = String(audienceValue, "suggestedGender") ?? String(audienceValue, "audienceType");
+                if (value.TryGetProperty("additionalProperty", out var properties) && properties.ValueKind == JsonValueKind.Array)
+                    foreach (var property in properties.EnumerateArray())
+                    {
+                        var label = String(property, "name")?.Trim().ToLowerInvariant();
+                        var text = String(property, "value");
+                        if (label is "gender" or "cins" or "cinsiyyət" or "audience") audience ??= text;
+                        if (label is "category" or "kateqoriya" or "məhsul növü") category ??= text;
+                        if (label is "color" or "rəng") color ??= text;
+                        if (label is "color code" or "rəng kodu" or "rəng nömrəsi") colorCode ??= text;
+                    }
                 if (value.TryGetProperty("image", out var image))
                 {
                     ReadImages(image, productUrl, images);
                 }
-                break;
+                foundProduct = true;
             }
             catch (JsonException)
             {
@@ -119,7 +142,30 @@ internal sealed class BirMarketParser : IBirMarketParser
         {
             throw new InvalidDataException($"Product title, brand or image could not be verified: {productUrl}.");
         }
-        return new ProductDetails(name, Text(brand), description is null ? null : Text(description), [.. images.Take(10)]);
+        return new ProductDetails(name, Text(brand), description is null ? null : Text(description), [.. images.Take(10)],
+            category ?? breadcrumb, audience, color, colorCode);
+    }
+
+    private string? ReadBreadcrumb(JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var child in value.EnumerateArray())
+                if (ReadBreadcrumb(child) is { } result) return result;
+        }
+        else if (value.ValueKind == JsonValueKind.Object)
+        {
+            if (String(value, "@type") == "BreadcrumbList" && value.TryGetProperty("itemListElement", out var items) &&
+                items.ValueKind == JsonValueKind.Array)
+            {
+                var names = items.EnumerateArray().Select(item => String(item, "name") ??
+                    (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("item", out var link) ? String(link, "name") : null))
+                    .Where(name => !string.IsNullOrWhiteSpace(name));
+                return string.Join(" ", names);
+            }
+            if (value.TryGetProperty("@graph", out var graph)) return ReadBreadcrumb(graph);
+        }
+        return null;
     }
 
     private JsonElement? FindProduct(JsonElement value)

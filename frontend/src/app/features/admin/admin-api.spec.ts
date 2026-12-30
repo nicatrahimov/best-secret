@@ -96,6 +96,7 @@ describe('Admin API', () => {
       name: 'TREND',
       catalogUrl: 'https://birmarket.az/merchant/16289-trend',
       isEnabled: true,
+      priority: 2,
     };
     api.birMarketStores().subscribe();
     http.expectOne({ method: 'GET', url: '/api/v1/admin/birmarket/stores' }).flush([store]);
@@ -110,6 +111,13 @@ describe('Admin API', () => {
     });
     expect(toggle.request.body).toEqual({ isEnabled: false });
     toggle.flush(null);
+    api.setBirMarketStorePriority(store.id, 1).subscribe();
+    const priority = http.expectOne({
+      method: 'PATCH',
+      url: '/api/v1/admin/birmarket/stores/store-id/priority',
+    });
+    expect(priority.request.body).toEqual({ priority: 1 });
+    priority.flush(null);
     const status = {
       id: 'job-id',
       state: 'queued',
@@ -122,6 +130,12 @@ describe('Admin API', () => {
     http.expectOne({ method: 'POST', url: '/api/v1/admin/birmarket/sync' }).flush(status);
     api.birMarketSyncStatus().subscribe();
     http.expectOne({ method: 'GET', url: '/api/v1/admin/birmarket/sync' }).flush(status);
+    api.birMarketFailures().subscribe();
+    http.expectOne({ method: 'GET', url: '/api/v1/admin/birmarket/failures' }).flush([]);
+    api.retryBirMarketFailures().subscribe();
+    http
+      .expectOne({ method: 'POST', url: '/api/v1/admin/birmarket/retry' })
+      .flush({ ...status, retryOnly: true });
   });
 
   it('sends the complete sibling order and the single-image multipart field', () => {
@@ -138,6 +152,39 @@ describe('Admin API', () => {
     expect(body.has('files')).toBe(false);
     expect(upload.request.headers.has('Content-Type')).toBe(false);
     upload.flush({ imageKey: 'banners/banner-id/image-id' });
+  });
+
+  it('loads persisted BirMarket warnings', () => {
+    const warning = {
+      id: 'warning-id',
+      jobId: 'job-id',
+      severity: 'warning',
+      message: 'Image download failed',
+      occurredAt: '2026-12-29T12:00:00Z',
+    };
+    api.birMarketWarnings().subscribe((warnings) => expect(warnings).toEqual([warning]));
+    http.expectOne('/api/v1/admin/birmarket/warnings').flush([warning]);
+  });
+
+  it('loads and marks notifications and applies a bulk edit', () => {
+    api.notifications().subscribe();
+    http.expectOne({ method: 'GET', url: '/api/v1/admin/notifications' }).flush([]);
+    api.markNotificationsRead(['notice']).subscribe();
+    const mark = http.expectOne({ method: 'PATCH', url: '/api/v1/admin/notifications/read' });
+    expect(mark.request.body).toEqual(['notice']);
+    mark.flush(null);
+    const change = {
+      productIds: ['first', 'second'],
+      isActive: true,
+      categoryId: 'category',
+      audienceId: null,
+      replaceCategories: false,
+      replaceAudiences: false,
+    };
+    api.bulkEditProducts(change).subscribe((result) => expect(result.updated).toBe(2));
+    const bulk = http.expectOne({ method: 'PATCH', url: '/api/v1/admin/products/bulk' });
+    expect(bulk.request.body).toEqual(change);
+    bulk.flush({ updated: 2 });
   });
 
   it('uses distinct requests for the current password change and an admin reset', () => {

@@ -23,6 +23,7 @@
           'admin.storefront' | transloco
         }}</a>
         @if (identity()) {
+          <bs-admin-notification-center />
           <button class="admin-button" type="button" [disabled]="pending()" (click)="signOut()">
             {{ 'admin.signOut' | transloco }}
           </button>

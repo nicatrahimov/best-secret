@@ -26,8 +26,8 @@ internal sealed class ProductBatchMerger(IImportProductIdentity identity) : IPro
             var variants = previous.Variants.ToBuilder();
             foreach (var variant in product.Variants)
             {
-                // Unknown volumes cannot be reliably distinguished from another listing of the same model.
-                if (variant.Volume is not null && variants.All(old => old.Volume is not null && VariantKey(old) != VariantKey(variant)))
+                // Unknown sizes/colors cannot be reliably distinguished from another listing of the same model.
+                if (IsIdentified(variant) && variants.All(old => IsIdentified(old) && VariantKey(old) != VariantKey(variant)) && variants.Count < 50)
                 {
                     variants.Add(variant with { IsDefault = false });
                 }
@@ -35,6 +35,8 @@ internal sealed class ProductBatchMerger(IImportProductIdentity identity) : IPro
             result[index] = previous with
             {
                 Variants = variants.ToImmutable(),
+                CategoryKeys = previous.CategoryKeys.Contains("other") && !product.CategoryKeys.Contains("other") ? product.CategoryKeys : previous.CategoryKeys,
+                AudienceCodes = previous.AudienceCodes.Contains("general") && !product.AudienceCodes.Contains("general") ? product.AudienceCodes : previous.AudienceCodes,
                 ImageUrls = [.. previous.ImageUrls.Concat(product.ImageUrls).Distinct(StringComparer.Ordinal).Take(10)]
             };
             foreach (var key in keys) groups.TryAdd(key, index);
@@ -42,6 +44,8 @@ internal sealed class ProductBatchMerger(IImportProductIdentity identity) : IPro
         return result.ToImmutable();
     }
 
-    private string VariantKey(VariantEntry variant) => string.Join('|', new[] { variant.Volume, variant.ColorCode, variant.ColorAz, variant.ColorEn }
+    private bool IsIdentified(VariantEntry variant) => variant.Volume is not null || variant.ColorCode is not null || variant.ColorAz is not null;
+
+    private string VariantKey(VariantEntry variant) => string.Join('|', new[] { variant.Volume, variant.ColorCode ?? variant.ColorAz }
         .Select(value => (value ?? string.Empty).Replace(" ", "", StringComparison.Ordinal).Replace("мл", "ml", StringComparison.OrdinalIgnoreCase).ToLowerInvariant()));
 }

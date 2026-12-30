@@ -28,7 +28,8 @@ internal sealed class ImportCatalogQuery(
             {
                 ["men"] = Guid.CreateVersion7(),
                 ["women"] = Guid.CreateVersion7(),
-                ["kids"] = Guid.CreateVersion7()
+                ["kids"] = Guid.CreateVersion7(),
+                ["general"] = Guid.CreateVersion7()
             }, []);
         }
 

@@ -17,11 +17,23 @@ internal sealed class AdminProductSqlBuilder(ISearchTextBuilder searchTextBuilde
                      WHERE pa.product_id = p.id AND a.code = @audience)
         """;
 
-    public string NeedsAttentionExpression { get; } = """
-        NOT p.is_active AND (p.name_az = '' OR p.name_en = ''
-            OR NOT EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id)
-            OR NOT EXISTS (SELECT 1 FROM product_audiences pa WHERE pa.product_id = p.id)
-            OR NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_default))
+    private const string MissingNameAz = "p.name_az = ''";
+    private const string MissingNameEn = "p.name_en = ''";
+    private const string MissingCategory = "NOT EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id)";
+    private const string MissingAudience = "NOT EXISTS (SELECT 1 FROM product_audiences pa WHERE pa.product_id = p.id)";
+    private const string MissingDefaultVariant = "NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_default)";
+
+    public string NeedsAttentionExpression { get; } = $"""
+        NOT p.is_active AND ({MissingNameAz} OR {MissingNameEn}
+            OR {MissingCategory} OR {MissingAudience} OR {MissingDefaultVariant})
+        """;
+
+    public string AttentionFieldsProjection { get; } = $"""
+        ({MissingNameAz}) AS "MissingNameAz",
+        ({MissingNameEn}) AS "MissingNameEn",
+        ({MissingCategory}) AS "MissingCategory",
+        ({MissingAudience}) AS "MissingAudience",
+        ({MissingDefaultVariant}) AS "MissingDefaultVariant"
         """;
 
     public (string Where, Dictionary<string, object?> Parameters) BuildWhere(AdminProductFilterModel filter)

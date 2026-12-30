@@ -112,6 +112,17 @@ public sealed class AdminProductImagesTests(BestSecretApiFactory factory) : ICla
         Assert.Contains(manualKey, keys);
         Assert.DoesNotContain(oldKey, keys);
         Assert.Equal(6, FilesOnDisk(id).Length);
+
+        using var missing = new MemoryStream(Png(700, 500));
+        await command.ExecuteAsync(id, model with
+        {
+            ImportedImages = new ImportedProductImages(["https://images.example.com/missing.png"], [missing]) { Append = true }
+        });
+        var repaired = await PublicDetailAsync(client, id);
+        var repairedKeys = repaired.GetProperty("images").EnumerateArray().Select(image => image.GetProperty("fileKey").GetString()).ToArray();
+        Assert.Equal(3, repairedKeys.Length);
+        Assert.All(keys, key => Assert.Contains(key, repairedKeys));
+        Assert.Equal(9, FilesOnDisk(id).Length);
     }
 
     [Fact]

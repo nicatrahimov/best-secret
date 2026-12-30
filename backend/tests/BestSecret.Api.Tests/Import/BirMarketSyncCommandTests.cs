@@ -52,4 +52,78 @@ public sealed class BirMarketSyncCommandTests
     }
 
     private BirMarketSyncCommand Command() => new(_stores, _links, _scraper, _importer, _mapper);
+
+    [Fact]
+    public async Task Saved_draft_warnings_are_reported_without_blocking_stock_and_duplicates_are_ignored()
+    {
+        var result = new ScrapeResult(new CatalogFile([], []), 1, 0, 0, [], [])
+        { IsComplete = true, Snapshots = [new MerchantSnapshot(_active.Id, ["1"])] };
+        _scraper.FetchAsync(Arg.Any<ImmutableList<Merchant>>(), 500, Arg.Any<IReadOnlySet<string>>(), CancellationToken.None).Returns(result);
+        _importer.ExecuteAsync(result.Catalog, CancellationToken.None).Returns(new ImportReport(false,
+        [
+            new ImportItemResult("product", "birmarket:1", "created", true, ["Missing category"]),
+            new ImportItemResult("product", "birmarket:2", "skipped", false, ["Product already exists"])
+        ]));
+        _mapper.ExecuteAsync(result.SourceEntries, Arg.Any<Dictionary<string, Guid>>(), CancellationToken.None)
+            .Returns(new BirMarketMappingResult([], 0, 0, []));
+        _links.ExecuteAsync(result.Snapshots, result.AllListings, Arg.Any<IReadOnlyDictionary<string, Guid>>(), true, CancellationToken.None)
+            .Returns(new BirMarketStockResult(0, 0, true));
+
+        var outcome = await Command().ExecuteAsync(CancellationToken.None);
+        Assert.True(outcome.AbsenceApplied);
+        Assert.Equal(["birmarket:1: Missing category"], outcome.Issues);
+    }
+
+    [Fact]
+    public async Task Retry_fetches_only_pending_sources_and_never_marks_unrelated_stock_missing()
+    {
+        var failures = Substitute.For<IBirMarketImportFailures>();
+        var listing = new MerchantListing("1", new Uri("https://birmarket.az/product/1-test"), 10, null, _active.Name, _active.Id);
+        var other = listing with { ProductId = "2", ProductUrl = new Uri("https://birmarket.az/product/2-test") };
+        failures.QueryAsync().Returns([new BirMarketFailedImport("1", listing.ProductUrl.AbsoluteUri, null, _active.Name,
+            "image", "Failed", 404, 1, DateTime.UtcNow, DateTime.UtcNow)]);
+        failures.QueryRepairReferencesAsync().Returns([]);
+        var result = new ScrapeResult(new CatalogFile([], []), 2, 0, 0, [], [])
+        { IsComplete = true, Snapshots = [new MerchantSnapshot(_active.Id, ["1", "2"])], AllListings = [listing, other] };
+        _scraper.FetchSelectedAsync(Arg.Any<ImmutableList<Merchant>>(), 500, Arg.Any<IReadOnlySet<string>>(), CancellationToken.None).Returns(result);
+        _importer.ExecuteAsync(result.Catalog, CancellationToken.None).Returns(new ImportReport(false, []));
+        _mapper.ExecuteAsync(result.SourceEntries, Arg.Any<Dictionary<string, Guid>>(), CancellationToken.None)
+            .Returns(new BirMarketMappingResult([], 0, 0, []));
+        _links.ExecuteAsync(result.Snapshots, Arg.Any<ImmutableList<MerchantListing>>(), Arg.Any<IReadOnlyDictionary<string, Guid>>(), false, CancellationToken.None)
+            .Returns(new BirMarketStockResult(0, 0, false));
+        var outcome = await new BirMarketSyncCommand(_stores, _links, _scraper, _importer, _mapper, failures).RetryAsync(CancellationToken.None);
+        Assert.True(outcome.RetryOnly);
+        Assert.Equal(1, outcome.Listings);
+        await _scraper.Received(1).FetchSelectedAsync(Arg.Any<ImmutableList<Merchant>>(), 500,
+            Arg.Is<IReadOnlySet<string>>(ids => ids.Count == 1 && ids.Contains("1")), CancellationToken.None);
+        await _links.Received(1).ExecuteAsync(result.Snapshots,
+            Arg.Is<ImmutableList<MerchantListing>>(items => items.Count == 1 && items[0].ProductId == "1"),
+            Arg.Any<IReadOnlyDictionary<string, Guid>>(), false, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Retry_carries_forward_missing_images_from_merged_products()
+    {
+        const string missing = "https://cdn.example.com/other-store-image.webp";
+        const string current = "https://cdn.example.com/current-image.webp";
+        var failures = Substitute.For<IBirMarketImportFailures>();
+        var listing = new MerchantListing("1", new Uri("https://birmarket.az/product/1-test"), 10, null, _active.Name, _active.Id);
+        failures.QueryAsync().Returns([new BirMarketFailedImport("1", listing.ProductUrl.AbsoluteUri, "Fixture", _active.Name,
+            "image", "Failed", 404, 1, DateTime.UtcNow, DateTime.UtcNow, [missing])]);
+        failures.QueryRepairReferencesAsync().Returns([]);
+        var entry = new ProductEntryMapper().Map(listing, new ProductDetails("Fixture", "Brand", null, [current]));
+        var result = new ScrapeResult(new CatalogFile([], [entry]), 1, 0, 0, [], [listing])
+        { IsComplete = true, Snapshots = [new MerchantSnapshot(_active.Id, ["1"])], AllListings = [listing], SourceEntries = [entry] };
+        _scraper.FetchSelectedAsync(Arg.Any<ImmutableList<Merchant>>(), 500, Arg.Any<IReadOnlySet<string>>(), CancellationToken.None).Returns(result);
+        _importer.ExecuteAsync(Arg.Any<CatalogFile>(), CancellationToken.None).Returns(new ImportReport(false, []));
+        _mapper.ExecuteAsync(result.SourceEntries, Arg.Any<Dictionary<string, Guid>>(), CancellationToken.None)
+            .Returns(new BirMarketMappingResult([], 0, 0, []));
+        _links.ExecuteAsync(result.Snapshots, Arg.Any<ImmutableList<MerchantListing>>(), Arg.Any<IReadOnlyDictionary<string, Guid>>(), false, CancellationToken.None)
+            .Returns(new BirMarketStockResult(0, 0, false));
+
+        await new BirMarketSyncCommand(_stores, _links, _scraper, _importer, _mapper, failures).RetryAsync(CancellationToken.None);
+
+        await _importer.Received(1).ExecuteAsync(Arg.Is<CatalogFile>(catalog => catalog.Products[0].ImageUrls.Contains(missing) &&
+            catalog.Products[0].ImageUrls.Contains(current)), CancellationToken.None);
+    }
 }

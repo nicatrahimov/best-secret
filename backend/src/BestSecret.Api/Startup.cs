@@ -8,6 +8,7 @@ using BestSecret.Configuration.Implementation;
 using BestSecret.Api.HostedServices;
 using BestSecret.Api.Infrastructure.Auth;
 using BestSecret.Api.Features.Import.BirMarket;
+using BestSecret.Api.Features.Admin.Notifications;
 using BestSecret.Logging.Implementation;
 using BestSecret.Products.Implementation;
 using BestSecret.Settings.Implementation;
@@ -56,6 +57,7 @@ public sealed class Startup(IConfiguration configuration)
             .AddCatalogImportServices()
             .AddBirMarketScraper()
             .AddBirMarketSync()
+            .AddAdminNotifications()
             .AddScalarService();
     }
 

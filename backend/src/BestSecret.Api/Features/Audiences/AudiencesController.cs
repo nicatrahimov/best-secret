@@ -7,5 +7,5 @@ namespace BestSecret.Api.Features.Audiences;
 public sealed class AudiencesController(IGetAudiencesQuery getAudiencesQuery) : ControllerBase
 {
     [HttpGet("api/v1/audiences")]
-    public async Task<IActionResult> GetAll() => Ok(await getAudiencesQuery.QueryAsync());
+    public async Task<IActionResult> GetAll() => Ok((await getAudiencesQuery.QueryAsync()).Where(audience => audience.Code != "general"));
 }

@@ -6,11 +6,11 @@ using BestSecret.Sql.Transactions;
 namespace BestSecret.Api.Features.Import.BirMarket;
 
 internal sealed class BirMarketStoreService(IBestSecretQuery<BirMarketStore> query, IBestSecretTransactionFactory transactions)
-    : IGetBirMarketStoresQuery, ISaveBirMarketStoreCommand, ISetBirMarketStoreEnabledCommand
+    : IGetBirMarketStoresQuery, ISaveBirMarketStoreCommand, ISetBirMarketStoreEnabledCommand, ISetBirMarketStorePriorityCommand
 {
     private const string QuerySql = """
-        SELECT id AS "Id", name AS "Name", catalog_url AS "CatalogUrl", is_enabled AS "IsEnabled"
-        FROM birmarket_stores ORDER BY created_at, merchant_key
+        SELECT id AS "Id", name AS "Name", catalog_url AS "CatalogUrl", is_enabled AS "IsEnabled", priority AS "Priority"
+        FROM birmarket_stores ORDER BY priority, created_at, merchant_key
         """;
     private const string InsertSql = """
         INSERT INTO birmarket_stores (id, merchant_key, name, catalog_url, is_enabled)
@@ -19,6 +19,7 @@ internal sealed class BirMarketStoreService(IBestSecretQuery<BirMarketStore> que
     private const string SetEnabledSql = """
         UPDATE birmarket_stores SET is_enabled = @isEnabled WHERE id = @id
         """;
+    private const string SetPrioritySql = "UPDATE birmarket_stores SET priority = @priority WHERE id = @id";
 
     public Task<ImmutableList<BirMarketStore>> QueryAsync() => query.QueryAsync(QuerySql);
 
@@ -44,6 +45,16 @@ internal sealed class BirMarketStoreService(IBestSecretQuery<BirMarketStore> que
     {
         await using var transaction = await transactions.BeginAsync();
         var changed = await transaction.ExecuteAsync(SetEnabledSql, new { id, isEnabled });
+        await transaction.CommitAsync();
+        return changed == 1;
+    }
+
+    public async Task<bool> ExecuteAsync(Guid id, int priority)
+    {
+        if (priority is < 1 or > 10000)
+            throw new BirMarketStoreValidationException(new Dictionary<string, string[]> { ["priority"] = ["Priority must be between 1 and 10000."] });
+        await using var transaction = await transactions.BeginAsync();
+        var changed = await transaction.ExecuteAsync(SetPrioritySql, new { id, priority });
         await transaction.CommitAsync();
         return changed == 1;
     }

@@ -12,8 +12,8 @@ internal sealed class BirMarketSourceLinks(IBestSecretQuery<BirMarketSourceLink>
         FROM birmarket_source_links
         """;
     private const string StoresSql = """
-        SELECT id AS "Id", name AS "Name", catalog_url AS "CatalogUrl", is_enabled AS "IsEnabled"
-        FROM birmarket_stores FOR UPDATE
+        SELECT id AS "Id", name AS "Name", catalog_url AS "CatalogUrl", is_enabled AS "IsEnabled", priority AS "Priority"
+        FROM birmarket_stores ORDER BY priority, created_at, merchant_key FOR UPDATE
         """;
     private const string UpsertSql = """
         INSERT INTO birmarket_source_links(store_id, source_id, variant_id, is_present, last_seen_at)
@@ -47,6 +47,16 @@ internal sealed class BirMarketSourceLinks(IBestSecretQuery<BirMarketSourceLink>
           AND NOT (p.external_ref = ANY(@observedRefs))
           AND NOT EXISTS (SELECT 1 FROM product_variants pv JOIN birmarket_source_links l ON l.variant_id = pv.id WHERE pv.product_id = p.id)
         """;
+    private const string PriceSql = """
+        WITH desired AS (
+            SELECT id, price, CASE WHEN has_sale THEN sale ELSE NULL END AS sale_price
+            FROM unnest(@ids, @prices, @sales, @hasSales) AS quote(id, price, sale, has_sale)
+        )
+        UPDATE product_variants v SET price = d.price, sale_price = d.sale_price, updated_at = now()
+        FROM desired d, products p
+        WHERE v.id = d.id AND v.product_id = p.id AND p.external_ref LIKE 'birmarket:%'
+          AND (v.price IS DISTINCT FROM d.price OR v.sale_price IS DISTINCT FROM d.sale_price)
+        """;
 
     public Task<ImmutableList<BirMarketSourceLink>> QueryAsync() => query.QueryAsync(QuerySql);
 
@@ -62,6 +72,8 @@ internal sealed class BirMarketSourceLinks(IBestSecretQuery<BirMarketSourceLink>
         allowAbsence &= enabled.SetEquals(snapshotIds) && scanned.Length > 0;
         var oldLinks = await transaction.QueryAsync<BirMarketSourceLink>(QuerySql);
         var confirmed = new HashSet<Guid>();
+        var quotes = new Dictionary<Guid, MerchantListing>();
+        var order = stores.Select((store, index) => (store.Id, index)).ToDictionary(pair => pair.Id, pair => pair.index);
         // A large sudden catalog drop is more likely to be a broken/partial scrape; preserve stock until it is reviewed.
         foreach (var snapshot in snapshots)
         {
@@ -73,8 +85,20 @@ internal sealed class BirMarketSourceLinks(IBestSecretQuery<BirMarketSourceLink>
             cancellationToken.ThrowIfCancellationRequested();
             if (listing.StoreId is not { } storeId || !scanned.Contains(storeId) || !mapped.TryGetValue(listing.ProductId, out var variantId)) continue;
             if (await transaction.ExecuteAsync(UpsertSql, new { storeId, sourceId = listing.ProductId, variantId }) != 1) allowAbsence = false;
-            else confirmed.Add(variantId);
+            else
+            {
+                confirmed.Add(variantId);
+                if (!quotes.TryGetValue(variantId, out var previous) || order[storeId] < order[previous.StoreId!.Value])
+                    quotes[variantId] = listing;
+            }
         }
+        if (quotes.Count > 0)
+            await transaction.ExecuteAsync(PriceSql, new
+            {
+                ids = quotes.Keys.ToArray(), prices = quotes.Values.Select(listing => listing.Price).ToArray(),
+                sales = quotes.Values.Select(listing => listing.SalePrice ?? 0m).ToArray(),
+                hasSales = quotes.Values.Select(listing => listing.SalePrice.HasValue).ToArray()
+            });
         if (allowAbsence)
         {
             foreach (var snapshot in snapshots)

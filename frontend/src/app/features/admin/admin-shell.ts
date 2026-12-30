@@ -16,9 +16,10 @@ import { homePath } from '../../core/catalog-query';
 import { AdminApi } from './admin-api';
 import { AdminLanguage } from './admin-language';
 import { adminSections } from './admin-sections';
+import { AdminNotificationCenter } from './admin-notification-center';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe, AdminNotificationCenter],
   templateUrl: './admin-shell.html',
   styleUrl: './admin.scss',
   encapsulation: ViewEncapsulation.None,

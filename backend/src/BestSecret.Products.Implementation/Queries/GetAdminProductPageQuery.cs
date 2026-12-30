@@ -54,6 +54,7 @@ internal sealed class GetAdminProductPageQuery(
                    d.sale_price AS "SalePrice",
                    s.in_stock AS "InStock",
                    ({sqlBuilder.NeedsAttentionExpression}) AS "NeedsAttention",
+                   {sqlBuilder.AttentionFieldsProjection},
                    p.updated_at AS "UpdatedAt"
             {FromSql}{where}
             ORDER BY p.updated_at DESC, p.id

@@ -17,4 +17,9 @@ public sealed record AdminProductListItemModel(
     decimal? SalePrice,
     bool InStock,
     bool NeedsAttention,
+    bool MissingNameAz,
+    bool MissingNameEn,
+    bool MissingCategory,
+    bool MissingAudience,
+    bool MissingDefaultVariant,
     DateTime UpdatedAt);

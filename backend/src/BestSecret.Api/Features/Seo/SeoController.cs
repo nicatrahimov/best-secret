@@ -20,7 +20,7 @@ public sealed class SeoController(
     {
         var pages = new List<(string Az, string En, DateTime? LastMod)> { ("/", "/en", null), ("/mehsullar", "/en/products", null) };
 
-        foreach (var audience in await getAudiencesQuery.QueryAsync())
+        foreach (var audience in (await getAudiencesQuery.QueryAsync()).Where(audience => audience.Code != "general"))
         {
             pages.Add(($"/{audience.SlugAz}", $"/en/{audience.SlugEn}", null));
         }

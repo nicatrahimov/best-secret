@@ -55,6 +55,18 @@ public sealed class AdminProductSqlBuilderTests
         Assert.Contains("NOT EXISTS (SELECT 1 FROM product_audiences pa WHERE pa.product_id = p.id)", expression);
     }
 
+    [Theory]
+    [InlineData("p.name_az = ''", "MissingNameAz")]
+    [InlineData("p.name_en = ''", "MissingNameEn")]
+    [InlineData("NOT EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id)", "MissingCategory")]
+    [InlineData("NOT EXISTS (SELECT 1 FROM product_audiences pa WHERE pa.product_id = p.id)", "MissingAudience")]
+    [InlineData("NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_default)", "MissingDefaultVariant")]
+    public void Missing_field_projections_match_the_status_expression(string condition, string column)
+    {
+        Assert.Contains(condition, _builder.NeedsAttentionExpression);
+        Assert.Contains($"({condition}) AS \"{column}\"", _builder.AttentionFieldsProjection);
+    }
+
     [Fact]
     public void Category_matches_the_category_itself_or_its_children()
     {

@@ -36,7 +36,7 @@
 
   .admin-header-inner,
   .admin-layout {
-    width: min(calc(100% - 2rem), 1520px);
+    width: min(calc(100% - 1.2rem), 1680px);
     margin-inline: auto;
   }
 
@@ -45,17 +45,17 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: 0.4rem;
   }
 
   .admin-header-inner {
     justify-content: space-between;
-    padding-block: 0.5rem;
+    padding-block: 0.32rem;
   }
 
   .admin-brand {
     display: grid;
-    font: 600 1.8rem/1 var(--display);
+    font: 600 1.5rem/1 var(--display);
     small {
       font: 500 0.78rem/1.4 var(--body);
       color: var(--admin-muted);
@@ -67,9 +67,9 @@
   }
   .admin-layout {
     display: grid;
-    grid-template-columns: 10rem minmax(0, 1fr);
-    gap: 1rem;
-    padding-block: 0.6rem 1.4rem;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 0.65rem;
+    padding-block: 0.45rem 1.2rem;
   }
 
   .admin-layout--guest {
@@ -82,10 +82,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.45rem;
 
     h1 {
-      font: 600 clamp(1.45rem, 2.5vw, 2rem)/1.2 var(--body);
+      font: 600 clamp(1.25rem, 2vw, 1.65rem)/1.2 var(--body);
       margin: 0;
     }
   }
@@ -103,9 +103,9 @@
     a {
       display: flex;
       align-items: center;
-      min-height: 38px;
+      min-height: 32px;
       width: 100%;
-      padding: 0.45rem 0.8rem;
+      padding: 0.3rem 0.55rem;
       border-radius: 0.5rem;
     }
     a:hover,
@@ -133,7 +133,7 @@
   }
 
   .admin-card {
-    padding: 0.55rem;
+    padding: 0.5rem;
     border: 1px solid var(--admin-border);
     border-radius: 0.55rem;
     background: #fffdfa;
@@ -152,21 +152,22 @@
 
   label {
     display: grid;
-    gap: 0.3rem;
-    font-size: 0.91rem;
+    gap: 0.2rem;
+    font-size: 0.83rem;
     font-weight: 500;
   }
   input,
   select,
   .admin-button {
-    min-height: 38px;
+    min-height: 32px;
     max-width: 100%;
-    padding: 0.45rem 0.7rem;
+    padding: 0.3rem 0.5rem;
     border: 1px solid var(--admin-border);
     border-radius: 0.45rem;
     background: #fffdfa;
     color: var(--admin-dark);
     font: inherit;
+    font-size: 0.87rem;
   }
 
   .admin-button {
@@ -202,14 +203,14 @@
   .admin-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: 0.7rem;
-    margin: 0 0 1rem;
+    gap: 0.4rem;
+    margin: 0 0 0.6rem;
     dt {
       font-size: 0.92rem;
       color: var(--admin-muted);
     }
     dd {
-      font: 600 1.8rem/1.2 var(--body);
+      font: 600 1.5rem/1.2 var(--body);
     }
   }
 
@@ -226,10 +227,10 @@
 
   .admin-filters {
     display: flex;
-    gap: 0.6rem;
+    gap: 0.4rem;
     flex-wrap: wrap;
     align-items: end;
-    padding: 0.55rem;
+    padding: 0.4rem;
     label {
       flex: 1 1 9rem;
       min-width: 0;
@@ -272,7 +273,7 @@
     }
     input:not([type='checkbox']),
     select {
-      min-height: 37px;
+      min-height: 32px;
       padding-block: 0.25rem;
     }
     button {

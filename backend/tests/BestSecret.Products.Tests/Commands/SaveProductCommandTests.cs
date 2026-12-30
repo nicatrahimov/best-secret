@@ -134,6 +134,32 @@ public sealed class SaveProductCommandTests
     }
 
     [Fact]
+    public async Task Repair_appends_only_new_urls_and_retains_old_images()
+    {
+        const string old = "https://example.com/old";
+        const string added = "https://example.com/new";
+        var id = Guid.CreateVersion7();
+        var variant = Guid.CreateVersion7();
+        StoredProduct("existing", "existing-en", variant);
+        _transaction.QuerySingleOrDefaultAsync<string>(Arg.Is<string>(sql => sql.Contains("array_to_json(import_image_urls)::text")), Arg.Any<object?>())
+            .Returns(JsonSerializer.Serialize(new[] { old }));
+        using var oldStream = new MemoryStream([1]);
+        using var newStream = new MemoryStream([2]);
+        _imageStore.SaveAsync(newStream, Arg.Any<string>()).Returns(new StoredImageModel("products/new", 2, 2));
+        var model = Model(variants: [Variant(variant)]) with
+        {
+            ImportedImages = new ImportedProductImages([old, added], [oldStream, newStream]) { Append = true }
+        };
+        await _command.ExecuteAsync(id, model);
+        await _imageStore.DidNotReceive().SaveAsync(oldStream, Arg.Any<string>());
+        await _imageStore.Received(1).SaveAsync(newStream, Arg.Any<string>());
+        await _transaction.DidNotReceive().QueryAsync<string>(Arg.Is<string>(sql => sql.Contains("DELETE FROM product_images")), Arg.Any<object?>());
+        var urls = Assert.Single(ExecutedWith("SET import_image_urls")).GetProperty("urls").EnumerateArray().Select(value => value.GetString());
+        Assert.Equal([old, added], urls);
+        await _transaction.Received(1).CommitAsync();
+    }
+
+    [Fact]
     public async Task Create_passes_flags_sort_order_and_trims_text()
     {
         await _command.ExecuteAsync(null, Model(

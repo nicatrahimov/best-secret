@@ -1,7 +1,65 @@
 {
   "admin": {
+    "notifications": {
+      "title": "Bildirişlər",
+      "unread": "{{count}} yeni bildiriş",
+      "markRead": "Oxunmuş et",
+      "failed": "Bildirişlər yenilənmədi.",
+      "success": "Sinxronizasiya tamamlandı",
+      "warning": "Xəbərdarlıqla tamamlandı",
+      "error": "Sinxronizasiya xətası",
+      "summary": "{{added}} yeni məhsul · {{variants}} yeni variant · {{available}} yenidən mövcud variant · {{unavailable}} mövcud olmayan variant · {{warnings}} xəbərdarlıq",
+      "empty": "Bildiriş yoxdur.",
+      "viewProducts": "Məhsullar və sinxronizasiya"
+    },
+    "bulk": {
+      "title": "Toplu redaktə",
+      "selectPage": "Səhifədə hamısını seç",
+      "selected": "{{count}} seçildi",
+      "clear": "Seçimi ləğv et",
+      "selectProduct": "{{name}} — seç",
+      "keep": "Dəyişmə",
+      "activate": "Aktivləşdir",
+      "deactivate": "Deaktiv et",
+      "replaceCategories": "Mövcud kateqoriyaları əvəz et",
+      "replaceAudiences": "Mövcud auditoriyaları əvəz et",
+      "apply": "Seçilmişlərə tətbiq et",
+      "success": "{{count}} məhsul yeniləndi.",
+      "failed": "Məhsullar yenilənmədi.",
+      "confirmReplace": "{{count}} məhsulun seçilmiş bölmələrində mövcud seçimlər əvəz edilsin?"
+    },
     "moreActions": "Əlavə",
     "birmarket": {
+      "priority": "Prioritet",
+      "priorityHint": "Kiçik rəqəm daha yüksək qiymət prioritetidir. Qiymət yalnız sinxronizasiya zamanı yenilənir.",
+      "failedImports": "Uğursuz importlar",
+      "retryFailed": "Uğursuzları yenidən yoxla",
+      "noFailures": "Uğursuz import yoxdur.",
+      "failuresFailed": "Uğursuz importlar yüklənmədi.",
+      "moreFailures": "Daha çox göstər",
+      "attempts": "{{count}} uğursuz cəhd",
+      "repaired": "Tamamlanan məhsullar",
+      "progress": {
+        "scan": "Mağazalar və məhsul məlumatları yoxlanılır…",
+        "details": "Məhsul məlumatları alınır…",
+        "import": "Məhsullar və şəkillər import olunur…",
+        "mapping": "Variantlar əlaqələndirilir…",
+        "stock": "Qiymət və stok yenilənir…"
+      },
+      "failureStages": {
+        "details": "Məhsul məlumatları",
+        "image": "Şəkil",
+        "validation": "Validasiya",
+        "import": "Import",
+        "mapping": "Variant əlaqəsi",
+        "listing": "Mağaza elanı"
+      },
+      "recentWarnings": "Son xəbərdarlıqlar",
+      "refreshWarnings": "Yenilə",
+      "noWarnings": "Hələ xəbərdarlıq yoxdur.",
+      "warningsFailed": "Xəbərdarlıq tarixçəsini yükləmək olmadı.",
+      "completedWithWarnings": "Sinxronizasiya {{count}} xəbərdarlıqla tamamlandı. Məhsulları və son xəbərdarlıqları yoxlayın.",
+      "severity": { "warning": "Xəbərdarlıq", "error": "Xəta" },
       "title": "BirMarket kataloqu",
       "activeStores": "{{count}} aktiv mağaza",
       "manage": "Mağazaları idarə et",
@@ -220,6 +278,13 @@
       "active": "Aktiv",
       "inactive": "Deaktiv",
       "needsAttention": "Dəqiqləşdirilməli"
+    },
+    "attentionFields": {
+      "missingNameAz": "AZ adı yoxdur",
+      "missingNameEn": "EN adı yoxdur",
+      "missingCategory": "Kateqoriya seçilməyib",
+      "missingAudience": "Auditoriya seçilməyib",
+      "missingDefaultVariant": "Əsas variant yoxdur"
     },
     "flags": {
       "isActive": "Aktiv",

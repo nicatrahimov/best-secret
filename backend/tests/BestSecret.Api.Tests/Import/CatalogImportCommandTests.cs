@@ -133,6 +133,65 @@ public sealed class CatalogImportCommandTests
         await _save.DidNotReceive().ExecuteAsync(Arg.Any<Guid?>(), Arg.Is<SaveProductModel>(model => model.ExternalRef == "failed"));
     }
 
+    [Fact]
+    public async Task Automatic_import_publishes_with_one_image_and_reports_the_failed_link()
+    {
+        var good = "https://cdn.example.com/good.webp";
+        var missing = "https://cdn.example.com/missing.webp";
+        var first = new MemoryStream([1, 2, 3]);
+        _downloader.DownloadAsync(new Uri(good), Arg.Any<CancellationToken>()).Returns(first);
+        _downloader.DownloadAsync(new Uri(missing), Arg.Any<CancellationToken>()).Returns(
+            Task.FromException<Stream>(new HttpRequestException("Missing", null, System.Net.HttpStatusCode.NotFound)));
+        var catalog = new CatalogFile([new CategoryEntry("parent", null, "Category", "Category")],
+            [Entry("birmarket:1", [good, missing]) with { IsActive = true }]);
+        var report = await _command.ExecuteAsync(catalog, CancellationToken.None);
+
+        Assert.Equal(1, report.Created);
+        var item = Assert.Single(report.Items, item => item.Kind == "product");
+        Assert.Equal("image", item.FailureStage);
+        Assert.Equal(404, item.HttpStatus);
+        Assert.Equal([missing], item.FailedImageUrls);
+        Assert.Contains(missing, Assert.Single(item.Messages));
+        await _save.Received(1).ExecuteAsync(null, Arg.Is<SaveProductModel>(model => model.IsActive &&
+            model.ImportedImages != null && model.ImportedImages.Urls.Count == 1 && model.ImportedImages.Urls.Contains(good)));
+        Assert.False(first.CanRead);
+    }
+
+    [Fact]
+    public async Task Automatic_import_does_not_publish_product_without_any_image()
+    {
+        var catalog = new CatalogFile([new CategoryEntry("parent", null, "Category", "Category")],
+            [Entry("birmarket:1", []) with { IsActive = true }]);
+        var report = await _command.ExecuteAsync(catalog, CancellationToken.None);
+        Assert.Equal(1, report.Errors);
+        await _save.DidNotReceive().ExecuteAsync(Arg.Any<Guid?>(), Arg.Any<SaveProductModel>());
+    }
+
+    [Fact]
+    public async Task Automatic_repair_appends_missing_images_without_overwriting_existing_variants()
+    {
+        var id = Guid.CreateVersion7();
+        var variantId = Guid.CreateVersion7();
+        var categoryId = Guid.CreateVersion7();
+        var audience = _state.Audiences["men"];
+        const string good = "https://cdn.example.com/good.webp";
+        const string next = "https://cdn.example.com/next.webp";
+        _state.Products["birmarket:1"] = new ImportedProductReference(id, "birmarket:1", """["https://cdn.example.com/good.webp"]""");
+        _admin.QueryAsync(id).Returns(new AdminProductModel(id, "Fixture", "Custom", "Custom", "custom", "custom", null, null,
+            true, false, false, false, 0, "birmarket:1", [categoryId], [audience],
+            [new ProductVariantModel(variantId, "50 ml", null, null, null, null, 25m, null, 0, true, true)],
+            [new ProductImageModel(Guid.CreateVersion7(), "products/existing", null, null, 400, 400)], default));
+        _downloader.DownloadAsync(new Uri(next), Arg.Any<CancellationToken>()).Returns(new MemoryStream([1, 2, 3]));
+        var catalog = new CatalogFile([new CategoryEntry("parent", null, "Category", "Category")],
+            [Entry("birmarket:1", [good, next]) with { IsActive = true }]);
+        var report = await _command.ExecuteAsync(catalog, CancellationToken.None);
+        Assert.Equal(1, report.Updated);
+        await _downloader.DidNotReceive().DownloadAsync(new Uri(good), Arg.Any<CancellationToken>());
+        await _save.Received(1).ExecuteAsync(id, Arg.Is<SaveProductModel>(model => model.NameAz == "Custom" &&
+            model.Variants[0].Id == variantId && model.ImportedImages != null && model.ImportedImages.Append &&
+            model.ImportedImages.Urls.Count == 1 && model.ImportedImages.Urls.Contains(next)));
+    }
+
     private ProductEntry Entry(string key, ImmutableList<string> urls) =>
         new(key, "Fixture", "Ətir", "Perfume", null, null, null, false, false, false,
             ["parent"], ["men"], urls, [new VariantEntry("50 ml", null, null, null, null, 30m, null, true, true)]);

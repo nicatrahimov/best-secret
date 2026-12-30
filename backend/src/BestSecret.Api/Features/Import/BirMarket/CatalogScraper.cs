@@ -4,17 +4,25 @@ using BestSecret.Api.Features.Import.Entries;
 namespace BestSecret.Api.Features.Import.BirMarket;
 
 internal sealed class CatalogScraper(IBirMarketClient client, IBirMarketParser parser, IProductEntryMapper mapper,
-    IProductBatchMerger merger, ILogger<CatalogScraper> logger) : ICatalogScraper
+    IProductBatchMerger merger, ILogger<CatalogScraper> logger, IBirMarketSyncProgress? progress = null) : ICatalogScraper
 {
     private static readonly ImmutableList<CategoryEntry> Categories =
     [
         new("perfumes", null, "Ətirlər", "Perfumes"),
         new("hair-care", null, "Saça qulluq", "Hair Care"),
         new("makeup", null, "Makiyaj", "Makeup"),
-        new("skincare", null, "Dəriyə qulluq", "Skincare")
+        new("skincare", null, "Dəriyə qulluq", "Skincare"),
+        new("body-care", null, "Bədənə qulluq", "Body Care"),
+        new("other", null, "Digər", "Other")
     ];
-    public async Task<ScrapeResult> FetchAsync(ImmutableList<Merchant> merchants, int maxPages, IReadOnlySet<string> existingReferences,
-        CancellationToken cancellationToken)
+    public Task<ScrapeResult> FetchAsync(ImmutableList<Merchant> merchants, int maxPages, IReadOnlySet<string> existingReferences,
+        CancellationToken cancellationToken) => FetchCoreAsync(merchants, maxPages, existingReferences, null, cancellationToken);
+
+    public Task<ScrapeResult> FetchSelectedAsync(ImmutableList<Merchant> merchants, int maxPages, IReadOnlySet<string> sourceIds,
+        CancellationToken cancellationToken) => FetchCoreAsync(merchants, maxPages, new HashSet<string>(), sourceIds, cancellationToken);
+
+    private async Task<ScrapeResult> FetchCoreAsync(ImmutableList<Merchant> merchants, int maxPages, IReadOnlySet<string> existingReferences,
+        IReadOnlySet<string>? selected, CancellationToken cancellationToken)
     {
         var products = ImmutableList.CreateBuilder<ProductEntry>();
         var issues = ImmutableList.CreateBuilder<ScrapeIssue>();
@@ -56,7 +64,7 @@ internal sealed class CatalogScraper(IBirMarketClient client, IBirMarketParser p
                         duplicates++;
                         continue;
                     }
-                    if (existingReferences.Contains($"birmarket:{listing.ProductId}"))
+                    if (existingReferences.Contains($"birmarket:{listing.ProductId}") || selected is not null && !selected.Contains(listing.ProductId))
                     {
                         existing++;
                         continue;
@@ -69,6 +77,7 @@ internal sealed class CatalogScraper(IBirMarketClient client, IBirMarketParser p
             if (merchant.Id is { } id) snapshots.Add(new MerchantSnapshot(id, [.. observed]));
         }
 
+        progress?.Report("details", 0, listings.Count);
         foreach (var listing in listings.Values)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -80,15 +89,20 @@ internal sealed class CatalogScraper(IBirMarketClient client, IBirMarketParser p
             catch (Exception exception) when (exception is InvalidDataException or HttpRequestException ||
                 exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
             {
-                issues.Add(new ScrapeIssue(listing.ProductUrl.AbsoluteUri, exception.Message));
+                issues.Add(new ScrapeIssue(listing.ProductUrl.AbsoluteUri, exception.Message)
+                {
+                    SourceId = listing.ProductId, MerchantName = listing.Merchant,
+                    HttpStatus = exception is HttpRequestException { StatusCode: { } status } ? (int)status : null
+                });
             }
             if ((products.Count + issues.Count) % 25 == 0)
             {
                 logger.LogInformation("Product details: {Processed}/{Total}", products.Count + issues.Count, listings.Count);
             }
+            progress?.Report("details", products.Count + issues.Count, listings.Count);
         }
         var merged = merger.Merge(products.ToImmutable());
-        var usedCategories = merged.SelectMany(product => product.CategoryKeys).ToHashSet(StringComparer.Ordinal);
+        var usedCategories = products.SelectMany(product => product.CategoryKeys).ToHashSet(StringComparer.Ordinal);
         return new ScrapeResult(new CatalogFile([.. Categories.Where(category => usedCategories.Contains(category.Key))], merged),
             count, duplicates, existing, issues.ToImmutable(), [.. listings.Values])
         {

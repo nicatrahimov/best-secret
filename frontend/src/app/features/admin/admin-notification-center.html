@@ -1,0 +1,85 @@
+<details class="notification-center" #popup>
+  <summary
+    class="admin-button notification-trigger"
+    [attr.aria-label]="'admin.notifications.title' | transloco"
+  >
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+    </svg>
+    @if (unread().length) {
+      <span
+        class="notification-count"
+        [attr.aria-label]="'admin.notifications.unread' | transloco: { count: unread().length }"
+        >{{ unread().length }}</span
+      >
+    }
+  </summary>
+  <section class="notification-popover" [attr.aria-label]="'admin.notifications.title' | transloco">
+    <div class="notification-heading">
+      <h2>{{ 'admin.notifications.title' | transloco }}</h2>
+      <button
+        class="admin-button"
+        type="button"
+        [disabled]="marking() || !unread().length"
+        (click)="markRead()"
+      >
+        {{ 'admin.notifications.markRead' | transloco }}
+      </button>
+    </div>
+    @if (items.error() || markFailed()) {
+      <p class="admin-alert" role="alert">{{ 'admin.notifications.failed' | transloco }}</p>
+      @if (items.error()) {
+        <button class="admin-button" type="button" (click)="items.reload()">
+          {{ 'admin.retry' | transloco }}
+        </button>
+      }
+    }
+    @if (items.hasValue()) {
+      <ul class="notification-list">
+        @for (item of items.value(); track item.id) {
+          <li [class.unread]="!item.isRead" [attr.data-severity]="item.severity">
+            <div class="notification-meta">
+              <span class="notification-dot" aria-hidden="true"></span>
+              <strong>{{ 'admin.notifications.' + item.severity | transloco }}</strong>
+              <time [attr.datetime]="item.occurredAt">{{ item.occurredAt | date: 'short' }}</time>
+            </div>
+            @if (item.message) {
+              <p>{{ item.message }}</p>
+            } @else {
+              <p>
+                {{
+                  'admin.notifications.summary'
+                    | transloco
+                      : {
+                          added: item.addedProducts,
+                          variants: item.addedVariants,
+                          available: item.availableVariants,
+                          unavailable: item.unavailableVariants,
+                          warnings: item.warningCount,
+                        }
+                }}
+              </p>
+            }
+          </li>
+        } @empty {
+          <li class="notification-empty">{{ 'admin.notifications.empty' | transloco }}</li>
+        }
+      </ul>
+    } @else if (!items.error()) {
+      <p role="status">{{ 'admin.loading' | transloco }}</p>
+    }
+    <a class="notification-link" routerLink="/admin/products" (click)="popup.open = false">{{
+      'admin.notifications.viewProducts' | transloco
+    }}</a>
+  </section>
+</details>

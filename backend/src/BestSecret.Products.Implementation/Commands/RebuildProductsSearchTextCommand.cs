@@ -8,7 +8,7 @@ namespace BestSecret.Products.Implementation.Commands;
 
 internal sealed class RebuildProductsSearchTextCommand(
     IBestSecretTransactionFactory transactionFactory,
-    IProductSearchTextComposer searchTextComposer) : IRebuildProductsSearchTextCommand
+    IProductSearchTextComposer searchTextComposer) : IRebuildProductsSearchTextCommand, IProductSearchTextRebuilder
 {
     private const string ProductsSql = """
         SELECT p.id AS "Id", p.brand AS "Brand", p.name_az AS "NameAz", p.name_en AS "NameEn"
@@ -44,10 +44,17 @@ internal sealed class RebuildProductsSearchTextCommand(
             return 0;
         }
 
-        var ids = productIds.ToArray();
         await using var transaction = await transactionFactory.BeginAsync();
         await transaction.LockCatalogAsync();
+        var count = await ExecuteAsync(transaction, productIds);
+        await transaction.CommitAsync();
+        return count;
+    }
 
+    public async Task<int> ExecuteAsync(IBestSecretTransaction transaction, ImmutableList<Guid> productIds)
+    {
+        if (productIds.IsEmpty) return 0;
+        var ids = productIds.ToArray();
         var products = await transaction.QueryAsync<SearchProductRow>(ProductsSql, new { ids });
         var categories = (await transaction.QueryAsync<SearchCategoryRow>(CategoriesSql, new { ids }))
             .ToLookup(c => c.ProductId);
@@ -64,8 +71,6 @@ internal sealed class RebuildProductsSearchTextCommand(
                 [.. categories[product.Id].Select(c => new SearchCategoryPart(c.NameAz, c.NameEn, c.ParentNameAz, c.ParentNameEn))]));
             await transaction.ExecuteAsync(UpdateSql, new { id = product.Id, searchText });
         }
-
-        await transaction.CommitAsync();
 
         return products.Count;
     }

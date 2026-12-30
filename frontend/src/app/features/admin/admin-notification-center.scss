@@ -1,0 +1,119 @@
+:host {
+  display: block;
+}
+.notification-center {
+  position: relative;
+}
+.notification-trigger {
+  position: relative;
+  cursor: pointer;
+  gap: 3px;
+  list-style: none;
+  min-width: 34px;
+}
+.notification-trigger::-webkit-details-marker {
+  display: none;
+}
+.notification-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 10px;
+  background: #a43f2c;
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding-inline: 3px;
+}
+.notification-popover {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(390px, calc(100vw - 1.5rem));
+  background: #fffdfa;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px #26201824;
+  padding: 8px;
+}
+.notification-heading,
+.notification-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.notification-heading {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.notification-heading h2 {
+  font-size: 0.94rem;
+}
+.notification-heading .admin-button {
+  font-size: 0.78rem;
+}
+.notification-list {
+  display: grid;
+  gap: 4px;
+  max-height: min(52dvh, 340px);
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notification-list li {
+  padding: 6px 7px;
+  border: 1px solid var(--admin-border);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  font-size: 0.81rem;
+}
+.notification-list li.unread {
+  background: #f9f0de;
+  border-color: #d3b98c;
+}
+.notification-meta time {
+  margin-inline-start: auto;
+  color: var(--admin-muted);
+  font-size: 0.7rem;
+}
+.notification-meta strong {
+  font-size: 0.8rem;
+}
+.notification-list p {
+  margin: 3px 0 0;
+  line-height: 1.35;
+}
+.notification-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #57906f;
+  flex: none;
+}
+[data-severity='warning'] .notification-dot {
+  background: #ad721f;
+}
+[data-severity='error'] .notification-dot {
+  background: #bc4747;
+}
+.notification-empty {
+  color: var(--admin-muted);
+}
+.notification-link {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  text-decoration: underline;
+  font-size: 0.8rem;
+}
+@media (max-width: 720px) {
+  .notification-popover {
+    position: fixed;
+    top: 62px;
+    right: 8px;
+  }
+}

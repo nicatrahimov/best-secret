@@ -1,7 +1,65 @@
 {
   "admin": {
+    "notifications": {
+      "title": "Notifications",
+      "unread": "{{count}} unread notifications",
+      "markRead": "Mark as read",
+      "failed": "Could not update notifications.",
+      "success": "Sync completed",
+      "warning": "Completed with warnings",
+      "error": "Sync failed",
+      "summary": "{{added}} new products · {{variants}} new variants · {{available}} variants available again · {{unavailable}} unavailable variants · {{warnings}} warnings",
+      "empty": "No notifications yet.",
+      "viewProducts": "Products and sync"
+    },
+    "bulk": {
+      "title": "Bulk edit",
+      "selectPage": "Select page",
+      "selected": "{{count}} selected",
+      "clear": "Clear selection",
+      "selectProduct": "Select {{name}}",
+      "keep": "No change",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "replaceCategories": "Replace existing categories",
+      "replaceAudiences": "Replace existing audiences",
+      "apply": "Apply to selected",
+      "success": "{{count}} products updated.",
+      "failed": "Could not update products.",
+      "confirmReplace": "Replace existing assignments in the selected fields for {{count}} products?"
+    },
     "moreActions": "More",
     "birmarket": {
+      "priority": "Priority",
+      "priorityHint": "A lower number takes price precedence. Prices update only when synchronization is run.",
+      "failedImports": "Failed imports",
+      "retryFailed": "Retry failures",
+      "noFailures": "No failed imports.",
+      "failuresFailed": "Could not load failed imports.",
+      "moreFailures": "Show more",
+      "attempts": "{{count}} failed attempts",
+      "repaired": "Products completed",
+      "progress": {
+        "scan": "Checking stores and product details…",
+        "details": "Reading product details…",
+        "import": "Importing products and images…",
+        "mapping": "Mapping product variants…",
+        "stock": "Updating prices and availability…"
+      },
+      "failureStages": {
+        "details": "Product details",
+        "image": "Image",
+        "validation": "Validation",
+        "import": "Import",
+        "mapping": "Variant mapping",
+        "listing": "Merchant listing"
+      },
+      "recentWarnings": "Recent warnings",
+      "refreshWarnings": "Refresh",
+      "noWarnings": "No warnings yet.",
+      "warningsFailed": "Could not load warning history.",
+      "completedWithWarnings": "Sync completed with {{count}} warnings. Review the products and recent warnings.",
+      "severity": { "warning": "Warning", "error": "Error" },
       "title": "BirMarket catalog",
       "activeStores": "{{count}} active stores",
       "manage": "Manage stores",
@@ -220,6 +278,13 @@
       "active": "Active",
       "inactive": "Inactive",
       "needsAttention": "Needs attention"
+    },
+    "attentionFields": {
+      "missingNameAz": "AZ name missing",
+      "missingNameEn": "EN name missing",
+      "missingCategory": "Category missing",
+      "missingAudience": "Audience missing",
+      "missingDefaultVariant": "Default variant missing"
     },
     "flags": {
       "isActive": "Active",

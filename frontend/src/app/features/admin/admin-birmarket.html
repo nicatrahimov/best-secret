@@ -33,7 +33,14 @@
   </div>
   @if (running()) {
     <p role="status" class="admin-birmarket-muted">
-      {{ 'admin.birmarket.background' | transloco }}
+      @if (status()?.stage; as stage) {
+        {{ 'admin.birmarket.progress.' + stage | transloco }}
+        @if (status()?.total !== null && status()?.processed !== null) {
+          · {{ status()?.processed }}/{{ status()?.total }}
+        }
+      } @else {
+        {{ 'admin.birmarket.background' | transloco }}
+      }
     </p>
   }
   @if (failed() || pollingFailed() || stores.error()) {
@@ -73,11 +80,22 @@
         <dt>{{ 'admin.birmarket.skipped' | transloco }}</dt>
         <dd>{{ result.skipped }}</dd>
       </div>
+      <div>
+        <dt>{{ 'admin.birmarket.repaired' | transloco }}</dt>
+        <dd>{{ result.repairedProducts }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'admin.birmarket.failedImports' | transloco }}</dt>
+        <dd>{{ result.failedImports }}</dd>
+      </div>
     </dl>
-    @if (!result.absenceApplied) {
+    @if (!result.absenceApplied && !result.retryOnly) {
       <p class="admin-alert" role="status">{{ 'admin.birmarket.absenceWithheld' | transloco }}</p>
     }
     @if (result.issues.length) {
+      <p class="admin-birmarket-warning" role="alert">
+        {{ 'admin.birmarket.completedWithWarnings' | transloco: { count: result.issues.length } }}
+      </p>
       <details class="admin-birmarket-issues">
         <summary>
           {{ 'admin.birmarket.issues' | transloco: { count: result.issues.length } }}
@@ -97,23 +115,40 @@
           @for (store of stores.value(); track store.id) {
             <li>
               <div>
-                <strong>{{ store.name }}</strong
-                ><a [href]="store.catalogUrl" target="_blank" rel="noopener noreferrer">{{
-                  store.catalogUrl
-                }}</a>
+                <strong>{{ store.name }}</strong><a
+                  [href]="store.catalogUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ store.catalogUrl }}</a
+                >
               </div>
-              <button
-                type="button"
-                class="admin-button admin-toggle"
-                [attr.aria-pressed]="store.isEnabled"
-                [disabled]="running() || saving()"
-                (click)="toggle(store)"
-              >
-                {{
-                  (store.isEnabled ? 'admin.birmarket.enabled' : 'admin.birmarket.disabled')
-                    | transloco
-                }}
-              </button>
+              <div class="admin-actions">
+                <label class="admin-priority">
+                  {{ 'admin.birmarket.priority' | transloco }}
+                  <input
+                    #priority
+                    type="number"
+                    [value]="store.priority"
+                    min="1"
+                    max="10000"
+                    step="1"
+                    [disabled]="running() || saving()"
+                    (change)="setPriority(store, priority.valueAsNumber)"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="admin-button admin-toggle"
+                  [attr.aria-pressed]="store.isEnabled"
+                  [disabled]="running() || saving()"
+                  (click)="toggle(store)"
+                >
+                  {{
+                    (store.isEnabled ? 'admin.birmarket.enabled' : 'admin.birmarket.disabled')
+                      | transloco
+                  }}
+                </button>
+              </div>
             </li>
           } @empty {
             <li>{{ 'admin.birmarket.noStores' | transloco }}</li>
@@ -143,6 +178,119 @@
         </button>
       </form>
       <p class="admin-birmarket-muted">{{ 'admin.birmarket.disabledHint' | transloco }}</p>
+      <p class="admin-birmarket-muted">{{ 'admin.birmarket.priorityHint' | transloco }}</p>
     </div>
   }
 </section>
+
+<details class="admin-card admin-birmarket admin-warning-history">
+  <summary>
+    {{ 'admin.birmarket.failedImports' | transloco }}
+    @if (failures.hasValue()) {
+      <span class="admin-chip" [class.admin-failure-count]="failureCount() > 0">{{
+        failureCount()
+      }}</span>
+    }
+  </summary>
+  <div class="admin-birmarket-heading">
+    <button
+      class="admin-button"
+      type="button"
+      [disabled]="failures.isLoading()"
+      (click)="failures.reload()"
+    >
+      {{ 'admin.birmarket.refreshWarnings' | transloco }}
+    </button>
+    <button
+      class="admin-button admin-button--primary"
+      type="button"
+      [disabled]="
+        running() || saving() || pollingFailed() || enabledCount() === 0 || failureCount() === 0
+      "
+      (click)="start(true)"
+    >
+      {{ 'admin.birmarket.retryFailed' | transloco }}
+    </button>
+  </div>
+  @if (failures.error()) {
+    <p class="admin-alert" role="alert">{{ 'admin.birmarket.failuresFailed' | transloco }}</p>
+  } @else if (failures.hasValue()) {
+    <ul class="admin-warning-list admin-failure-list">
+      @for (failure of failures.value().slice(0, visibleCount()); track failure.sourceId) {
+        <li class="admin-warning-error">
+          <div class="admin-warning-meta">
+            <strong
+              >{{ failure.productName || '#' + failure.sourceId }} ·
+              {{ failure.merchantName }}</strong
+            >
+            <time [attr.datetime]="failure.lastFailedAt">{{
+              failure.lastFailedAt | date: 'short'
+            }}</time>
+          </div>
+          <p>
+            <a [href]="failure.productUrl" target="_blank" rel="noopener noreferrer">{{
+              failure.productUrl
+            }}</a>
+          </p>
+          <p>
+            {{ 'admin.birmarket.failureStages.' + failure.stage | transloco }}
+            @if (failure.httpStatus) {
+              · HTTP {{ failure.httpStatus }}
+            }
+            · {{ 'admin.birmarket.attempts' | transloco: { count: failure.attempts } }}
+          </p>
+          <p>{{ failure.message }}</p>
+        </li>
+      } @empty {
+        <li class="admin-birmarket-muted">{{ 'admin.birmarket.noFailures' | transloco }}</li>
+      }
+    </ul>
+    @if (visibleCount() < failureCount()) {
+      <button class="admin-button" type="button" (click)="showMore()">
+        {{ 'admin.birmarket.moreFailures' | transloco }}
+      </button>
+    }
+  } @else {
+    <p class="admin-birmarket-muted" role="status">{{ 'admin.loading' | transloco }}</p>
+  }
+</details>
+
+<details class="admin-card admin-birmarket admin-warning-history" id="birmarket-warning-heading">
+  <summary>
+    {{ 'admin.birmarket.recentWarnings' | transloco }}
+    @if (warnings.hasValue()) {
+      <span class="admin-chip">{{ warnings.value().length }}</span>
+    }
+  </summary>
+  <div class="admin-birmarket-heading">
+    <button
+      type="button"
+      class="admin-button"
+      [disabled]="warnings.isLoading()"
+      (click)="warnings.reload()"
+    >
+      {{ 'admin.birmarket.refreshWarnings' | transloco }}
+    </button>
+  </div>
+  @if (warnings.error()) {
+    <p class="admin-alert" role="alert">{{ 'admin.birmarket.warningsFailed' | transloco }}</p>
+  } @else if (warnings.hasValue()) {
+    <ul class="admin-warning-list">
+      @for (warning of warnings.value(); track warning.id) {
+        <li [class.admin-warning-error]="warning.severity === 'error'">
+          <div class="admin-warning-meta">
+            <strong>{{ 'admin.birmarket.severity.' + warning.severity | transloco }}</strong>
+            <time [attr.datetime]="warning.occurredAt">{{
+              warning.occurredAt | date: 'short'
+            }}</time>
+          </div>
+          <p>{{ warning.message }}</p>
+        </li>
+      } @empty {
+        <li class="admin-birmarket-muted">{{ 'admin.birmarket.noWarnings' | transloco }}</li>
+      }
+    </ul>
+  } @else {
+    <p class="admin-birmarket-muted" role="status">{{ 'admin.loading' | transloco }}</p>
+  }
+</details>

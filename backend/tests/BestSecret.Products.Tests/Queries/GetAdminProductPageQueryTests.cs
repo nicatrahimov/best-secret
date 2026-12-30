@@ -17,6 +17,7 @@ public sealed class GetAdminProductPageQueryTests
     public GetAdminProductPageQueryTests()
     {
         _sqlBuilder.NeedsAttentionExpression.Returns("NEEDS");
+        _sqlBuilder.AttentionFieldsProjection.Returns("MISSING_FIELDS");
         _sqlBuilder.BuildWhere(Arg.Any<AdminProductFilterModel>())
             .Returns((" AND WHERE_PART", new Dictionary<string, object?> { ["t0"] = "x" }));
         _itemsQuery.QueryAsync(Arg.Any<string>(), Arg.Any<object?>()).Returns(ImmutableList<AdminProductListItemModel>.Empty);
@@ -54,6 +55,7 @@ public sealed class GetAdminProductPageQueryTests
         Assert.Contains("WHERE_PART", countSql);
         Assert.Contains("WHERE_PART", itemsSql);
         Assert.Contains("NEEDS", itemsSql);
+        Assert.Contains("MISSING_FIELDS", itemsSql);
         Assert.Contains("ORDER BY p.updated_at DESC, p.id", itemsSql);
         var parameters = Assert.IsType<Dictionary<string, object?>>(itemsParameters);
         Assert.Equal(20, parameters["limit"]);

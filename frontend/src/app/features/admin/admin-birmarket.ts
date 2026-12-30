@@ -32,6 +32,12 @@ export class AdminBirMarket {
   protected readonly failed = signal(false);
   protected readonly pollingFailed = signal(false);
   protected readonly stores = rxResource({ stream: () => this.api.birMarketStores() });
+  protected readonly warnings = rxResource({ stream: () => this.api.birMarketWarnings() });
+  protected readonly failures = rxResource({ stream: () => this.api.birMarketFailures() });
+  protected readonly visibleCount = signal(30);
+  protected readonly failureCount = computed(() =>
+    this.failures.hasValue() ? this.failures.value().length : 0,
+  );
   protected readonly enabledCount = computed(() =>
     this.stores.hasValue() ? this.stores.value().filter((store) => store.isEnabled).length : 0,
   );
@@ -63,12 +69,11 @@ export class AdminBirMarket {
       });
   }
 
-  protected start() {
+  protected start(retryOnly = false) {
     if (this.running() || this.saving() || this.enabledCount() === 0) return;
     this.failed.set(false);
     this.starting.set(true);
-    this.api
-      .startBirMarketSync()
+    (retryOnly ? this.api.retryBirMarketFailures() : this.api.startBirMarketSync())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.starting.set(false)),
@@ -77,6 +82,37 @@ export class AdminBirMarket {
         next: (status) => this.acceptStatus(status),
         error: () => this.failed.set(true),
       });
+  }
+
+  protected setPriority(store: BirMarketStore, priority: number) {
+    if (
+      this.running() ||
+      this.saving() ||
+      !Number.isInteger(priority) ||
+      priority < 1 ||
+      priority > 10000 ||
+      store.priority === priority
+    )
+      return;
+    this.failed.set(false);
+    this.saving.set(true);
+    this.api
+      .setBirMarketStorePriority(store.id, priority)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe({
+        next: () => this.stores.reload(),
+        error: () => {
+          this.failed.set(true);
+          this.stores.reload();
+        },
+      });
+  }
+
+  protected showMore() {
+    this.visibleCount.update((count) => count + 30);
   }
 
   protected toggleExpanded() {
@@ -124,6 +160,9 @@ export class AdminBirMarket {
       this.lastFinishedId !== status.id
     ) {
       this.lastFinishedId = status.id;
+      this.warnings.reload();
+      this.failures.reload();
+      this.visibleCount.set(30);
       this.synced.emit();
     }
   }

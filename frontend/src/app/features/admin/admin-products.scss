@@ -9,12 +9,75 @@
   margin: 0;
   list-style: none;
 }
+.admin-product-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  font-size: 0.85rem;
+}
+:host .admin-product-toolbar .admin-count {
+  margin: 0 auto 0 0;
+}
+:host .admin-selection {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+:host .admin-selection input {
+  width: 1rem;
+  height: 1rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #775528;
+}
+:host .admin-row-selection {
+  flex: none;
+  padding: 0.45rem 0.2rem;
+}
+:host .admin-bulk-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.4rem 0.6rem;
+  margin-bottom: 0.4rem;
+  border-color: #a78e64;
+}
+.admin-bulk-title {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+}
+.admin-bulk-field {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-self: stretch;
+  gap: 0.2rem;
+}
+.admin-bulk-form > label,
+.admin-bulk-field {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.admin-bulk-success {
+  background: #e4f0e5;
+  color: #2e633b;
+  border-radius: 5px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  margin-block: 0.35rem;
+}
 :host .admin-product {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 4px 8px;
   align-items: center;
+}
+:host .admin-product-selected {
+  background: #faf1df;
+  border-color: #a78e64;
 }
 .admin-product-identity {
   display: flex;
@@ -24,9 +87,9 @@
 }
 .admin-product-identity img,
 .admin-product-placeholder {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   border-radius: 6px;
   object-fit: contain;
   background: #f4eee4;
@@ -62,6 +125,26 @@
 .admin-product-meta strong {
   font-size: 0.94rem;
   color: var(--admin-dark);
+}
+.admin-product-attention {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  flex-basis: 100%;
+  color: #80501b;
+  overflow-wrap: anywhere;
+}
+.admin-product-attention strong {
+  color: inherit;
+  font-size: 0.78rem;
+}
+.admin-attention-chip {
+  border-radius: 4px;
+  background: #fff0d7;
+  color: #80501b;
+  padding: 2px 5px;
+  font-size: 0.76rem;
 }
 .admin-product-flags {
   display: flex;
@@ -121,9 +204,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .admin-product-meta {
-    padding-left: 52px;
+    padding-left: 75px;
   }
   .admin-product-flags {
     justify-content: flex-start;
+  }
+  :host .admin-row-selection {
+    min-height: 44px;
+    min-width: 32px;
+    justify-content: center;
   }
 }

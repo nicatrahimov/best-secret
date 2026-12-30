@@ -8,21 +8,43 @@ internal sealed class ProductEntryMapper : IProductEntryMapper
 {
     public ProductEntry Map(MerchantListing listing, ProductDetails details)
     {
-        var name = details.Name.ToLowerInvariant();
-        var volume = Regex.Match(name, @"\b\d+(?:[.,]\d+)?\s*(?:ml|мл|qr|gr|g|q|г)\b", RegexOptions.CultureInvariant);
-        ImmutableList<string> audiences = name.Contains("uniseks") || name.Contains("unisex") || name.Contains("hamı üçün")
-            ? ["men", "women"] : name.Contains("kişilər üçün") || name.Contains("for men") ? ["men"]
-            : name.Contains("qadınlar üçün") || name.Contains("for women") ? ["women"]
-            : name.Contains("uşaqlar üçün") ? ["kids"] : [];
-        ImmutableList<string> categories = name.Contains("ətir") || name.Contains("parfum") || name.Contains("perfume") ? ["perfumes"]
-            : name.Contains("şampun") || name.Contains("saç") ? ["hair-care"]
-            : name.Contains("tonal krem") || name.Contains("dodaq boyası") || name.Contains("tuş") || name.Contains("makiyaj") ? ["makeup"]
-            : name.Contains("üz") || name.Contains("serum") ? ["skincare"] : [];
-        var description = details.Description is { Length: <= 5000 } ? details.Description : null;
+        var volume = Regex.Match(details.Name, @"\b\d+(?:[.,]\d+)?\s*(?:ml|мл|qr|gr|g|q|г)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         var productName = volume.Success ? details.Name.Remove(volume.Index, volume.Length).Trim(' ', ',', '-') : details.Name;
-        // The storefront requires both languages and reliable stock; merchant listings do not establish either.
-        return new ProductEntry($"birmarket:{listing.ProductId}", details.Brand, productName, string.Empty, description, null,
-            false, false, false, false, categories, audiences, details.Images,
-            [new VariantEntry(volume.Success ? volume.Value : null, null, null, null, null, listing.Price, listing.SalePrice, false, true)]);
+        if (productName.Length == 0) productName = details.Name;
+        var description = details.Description is { Length: <= 5000 } ? details.Description : null;
+        var categories = Categories(Normalize($"{details.Category} {details.Name}"));
+        var audiences = Audiences(Normalize(details.Audience ?? string.Empty), Normalize($"{details.Category} {details.Name}"));
+        return new ProductEntry($"birmarket:{listing.ProductId}", details.Brand, productName, productName, description, description,
+            true, false, false, false, categories, audiences, details.Images,
+            [new VariantEntry(volume.Success ? volume.Value : null, details.Color, details.Color, details.ColorCode, null,
+                listing.Price, listing.SalePrice, true, true)]);
     }
+
+    private ImmutableList<string> Audiences(string explicitAudience, string name)
+    {
+        var text = $"{explicitAudience} {name}";
+        if (Contains(text, "uniseks", "unisex", "hamı üçün", "hər kəs üçün")) return ["men", "women"];
+        if (Contains(text, "uşaq", "children", "kids", "baby", "körpə")) return ["kids"];
+        var women = Contains(text, "qadın", "для женщин", "for women", "for her", "pour femme") ||
+            explicitAudience is "female" or "women" or "woman" or "lady";
+        var men = Contains(text, "kişi", "для мужчин", "for men", "for him", "pour homme") ||
+            explicitAudience is "male" or "men" or "man";
+        if (men && women) return ["men", "women"];
+        if (men) return ["men"];
+        if (women) return ["women"];
+        return ["general"];
+    }
+
+    private ImmutableList<string> Categories(string text)
+    {
+        if (Contains(text, "şampun", "shampoo", "saç", "hair", "conditioner")) return ["hair-care"];
+        if (Contains(text, "tonal krem", "dodaq boyası", "tuş", "makiyaj", "makeup", "make-up", "lipstick", "mascara", "foundation", "concealer", "pudra", "blush", "göz kölgəsi", "dırnaq lakı")) return ["makeup"];
+        if (Contains(text, "üz", "serum", "skincare", "skin care", "sun cream", "sunscreen", "spf", "tonik", "toner", "micellar", "miselyar", "dəriyə qulluq")) return ["skincare"];
+        if (Contains(text, "bədən", "body", "duş", "shower", "deodorant", "sabun", "soap", "antiperspirant")) return ["body-care"];
+        if (Contains(text, "ətir", "parfum", "perfume", "cologne", "eau de toilette", "eau de parfum", "edp", "edt")) return ["perfumes"];
+        return ["other"];
+    }
+
+    private bool Contains(string text, params string[] terms) => terms.Any(term => text.Contains(term, StringComparison.Ordinal));
+    private string Normalize(string text) => text.Replace('İ', 'i').ToLowerInvariant();
 }

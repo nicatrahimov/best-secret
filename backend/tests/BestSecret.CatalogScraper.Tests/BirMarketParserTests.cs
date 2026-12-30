@@ -58,6 +58,20 @@ public sealed class BirMarketParserTests
     }
 
     [Fact]
+    public void Parses_structured_audience_color_and_breadcrumb_category()
+    {
+        var details = _parser.ParseProduct("""
+            <h1>Fixture</h1>
+            <script type="application/ld+json">{"@type":"Product","brand":"Brand","image":"https://cdn.example.com/one.png","audience":{"suggestedGender":"female"},"color":"Red","additionalProperty":[{"name":"color code","value":"24"}]}</script>
+            <script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"name":"Makeup"},{"item":{"name":"Lipstick"}}]}</script>
+            """, new Uri("https://birmarket.az/product/123-test"));
+        Assert.Equal("Makeup Lipstick", details.Category);
+        Assert.Equal("female", details.Audience);
+        Assert.Equal("Red", details.Color);
+        Assert.Equal("24", details.ColorCode);
+    }
+
+    [Fact]
     public void Conflicting_prices_within_the_same_merchant_are_rejected()
     {
         Assert.Throws<InvalidDataException>(() => _parser.ParseCatalog("""

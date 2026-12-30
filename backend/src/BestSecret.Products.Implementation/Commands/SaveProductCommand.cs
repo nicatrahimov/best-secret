@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BestSecret.Common.Text;
 using BestSecret.Logging;
 using BestSecret.Products.Commands;
@@ -282,15 +283,21 @@ internal sealed class SaveProductCommand(
             throw new ProductValidationException(new Dictionary<string, string[]> { ["imageUrls"] = ["Every URL needs one downloaded file."] });
         }
 
-        var oldKeys = await transaction.QueryAsync<string>(RemoveImportedImagesSql, new { productId });
+        var oldKeys = images.Append ? [] : await transaction.QueryAsync<string>(RemoveImportedImagesSql, new { productId });
+        var knownUrlsJson = images.Append
+            ? await transaction.QuerySingleOrDefaultAsync<string>("SELECT array_to_json(import_image_urls)::text FROM products WHERE id = @productId", new { productId })
+            : null;
+        var knownUrls = knownUrlsJson is null ? new List<string>() : JsonSerializer.Deserialize<List<string>>(knownUrlsJson) ?? [];
         var sortOrder = await transaction.QuerySingleOrDefaultAsync<int>(NextImageOrderSql, new { productId });
         var created = new List<string>();
         var committing = false;
         try
         {
-            foreach (var file in images.Files)
+            for (var index = 0; index < images.Files.Count; index++)
             {
-                var stored = await imageStore.SaveAsync(file, $"products/{productId}");
+                var url = images.Urls[index];
+                if (images.Append && knownUrls.Contains(url, StringComparer.Ordinal)) continue;
+                var stored = await imageStore.SaveAsync(images.Files[index], $"products/{productId}");
                 created.Add(stored.Key);
                 await transaction.ExecuteAsync(InsertImportedImageSql, new
                 {
@@ -301,8 +308,9 @@ internal sealed class SaveProductCommand(
                     width = stored.Width,
                     height = stored.Height
                 });
+                knownUrls.Add(url);
             }
-            await transaction.ExecuteAsync(UpdateImageUrlsSql, new { productId, urls = images.Urls.ToArray() });
+            await transaction.ExecuteAsync(UpdateImageUrlsSql, new { productId, urls = knownUrls.ToArray() });
             committing = true;
             await transaction.CommitAsync();
         }

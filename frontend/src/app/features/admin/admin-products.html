@@ -56,6 +56,18 @@
 @if (mutationFailed()) {
   <p class="admin-alert" role="alert">{{ 'admin.saveFailed' | transloco }}</p>
 }
+@if (bulkUpdated() !== null) {
+  <p class="admin-bulk-success" role="status">
+    {{ 'admin.bulk.success' | transloco: { count: bulkUpdated() } }}
+  </p>
+}
+@if (bulkErrors().length) {
+  <div class="admin-alert" role="alert">
+    @for (message of bulkErrors(); track $index) {
+      <p>{{ message }}</p>
+    }
+  </div>
+}
 @if (products.isLoading() && !products.hasValue()) {
   <p role="status">{{ 'admin.loading' | transloco }}</p>
 } @else if (products.error()) {
@@ -65,20 +77,124 @@
   </button>
 } @else if (products.hasValue()) {
   @let pageData = products.value();
-  <p class="admin-count" aria-live="polite">
-    {{ 'admin.resultCount' | transloco: { count: pageData.totalCount } }}
-  </p>
+  <div class="admin-product-toolbar">
+    @if (pageData.items.length) {
+      <label class="admin-selection">
+        <input
+          type="checkbox"
+          #pageCheck
+          [checked]="allSelected()"
+          [indeterminate]="selectedCount() > 0 && !allSelected()"
+          [disabled]="saving() || products.isLoading()"
+          (change)="togglePage(pageCheck.checked)"
+        />
+        {{ 'admin.bulk.selectPage' | transloco }}
+      </label>
+    }
+    <p class="admin-count" aria-live="polite">
+      {{ 'admin.resultCount' | transloco: { count: pageData.totalCount } }}
+    </p>
+    @if (selectedCount()) {
+      <strong>{{ 'admin.bulk.selected' | transloco: { count: selectedCount() } }}</strong>
+      <button type="button" class="admin-button" [disabled]="saving()" (click)="clearSelection()">
+        {{ 'admin.bulk.clear' | transloco }}
+      </button>
+    }
+  </div>
+  @if (selectedCount()) {
+    <form class="admin-card admin-bulk-form" [formGroup]="bulkForm" (ngSubmit)="applyBulk()">
+      <strong class="admin-bulk-title">{{ 'admin.bulk.title' | transloco }}</strong>
+      <label>
+        {{ 'admin.status' | transloco }}
+        <select formControlName="active">
+          <option value="keep">{{ 'admin.bulk.keep' | transloco }}</option>
+          <option value="activate">{{ 'admin.bulk.activate' | transloco }}</option>
+          <option value="deactivate">{{ 'admin.bulk.deactivate' | transloco }}</option>
+        </select>
+      </label>
+      @if (options.hasValue()) {
+        <div class="admin-bulk-field">
+          <label>
+            {{ 'admin.category' | transloco }}
+            <select formControlName="categoryId">
+              <option value="">{{ 'admin.bulk.keep' | transloco }}</option>
+              @for (category of options.value().categories; track category.id) {
+                <option [value]="category.id">{{ language.name(category) }}</option>
+                @for (child of category.children; track child.id) {
+                  <option [value]="child.id">↳ {{ language.name(child) }}</option>
+                }
+              }
+            </select>
+          </label>
+          @if (bulkForm.controls.categoryId.value) {
+            <label class="admin-selection"
+              ><input type="checkbox" formControlName="replaceCategories" />{{
+                'admin.bulk.replaceCategories' | transloco
+              }}</label
+            >
+          }
+        </div>
+        <div class="admin-bulk-field">
+          <label>
+            {{ 'admin.audience' | transloco }}
+            <select formControlName="audienceId">
+              <option value="">{{ 'admin.bulk.keep' | transloco }}</option>
+              @for (audience of options.value().audiences; track audience.id) {
+                <option [value]="audience.id">{{ language.name(audience) }}</option>
+              }
+            </select>
+          </label>
+          @if (bulkForm.controls.audienceId.value) {
+            <label class="admin-selection"
+              ><input type="checkbox" formControlName="replaceAudiences" />{{
+                'admin.bulk.replaceAudiences' | transloco
+              }}</label
+            >
+          }
+        </div>
+      }
+      <button
+        class="admin-button admin-button--primary"
+        type="submit"
+        [disabled]="
+          saving() ||
+          products.isLoading() ||
+          (bulkForm.controls.active.value === 'keep' &&
+            !bulkForm.controls.categoryId.value &&
+            !bulkForm.controls.audienceId.value)
+        "
+      >
+        {{ 'admin.bulk.apply' | transloco }}
+      </button>
+    </form>
+  }
   @if (pageData.items.length) {
     <ul class="admin-products" [attr.aria-busy]="products.isLoading()">
       @for (item of pageData.items; track item.id) {
-        <li class="admin-card admin-product">
+        <li
+          class="admin-card admin-product"
+          [class.admin-product-selected]="selected().has(item.id)"
+        >
           <div class="admin-product-identity">
+            <label class="admin-selection admin-row-selection">
+              <input
+                type="checkbox"
+                #rowCheck
+                [checked]="selected().has(item.id)"
+                [disabled]="saving() || products.isLoading()"
+                [attr.aria-label]="
+                  'admin.bulk.selectProduct'
+                    | transloco: { name: language.name(item) || item.brand }
+                "
+                (change)="toggleSelection(item.id, rowCheck.checked)"
+              />
+            </label>
             @if (item.imageKey) {
               <img
                 [src]="imagePath(item.imageKey, 400)"
                 alt=""
-                width="44"
-                height="44"
+                width="38"
+                height="38"
                 loading="lazy"
               />
             } @else {
@@ -111,7 +227,16 @@
               <span class="admin-chip">{{ 'admin.outOfStock' | transloco }}</span>
             }
             @if (item.needsAttention) {
-              <span class="admin-chip">{{ 'admin.statuses.needsAttention' | transloco }}</span>
+              <div class="admin-product-attention">
+                <strong>{{ 'admin.statuses.needsAttention' | transloco }}</strong>
+                @for (field of attentionFields; track field) {
+                  @if (item[field]) {
+                    <span class="admin-attention-chip">{{
+                      'admin.attentionFields.' + field | transloco
+                    }}</span>
+                  }
+                }
+              </div>
             }
           </div>
           <div class="admin-product-flags" role="group" [attr.aria-label]="language.name(item)">

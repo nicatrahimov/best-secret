@@ -13,16 +13,29 @@ internal sealed class BirMarketClient(HttpClient http) : IBirMarketClient
         for (var attempt = 0; ; attempt++)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
-            using var response = await http.GetAsync(url, cancellationToken);
-            if (attempt < 2 && (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500))
+            HttpResponseMessage response;
+            try
             {
-                var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 * (attempt + 1));
-                if (delay > TimeSpan.FromSeconds(30)) response.EnsureSuccessStatusCode();
-                if (delay > TimeSpan.Zero) await Task.Delay(delay, cancellationToken);
+                response = await http.GetAsync(url, cancellationToken);
+            }
+            catch (Exception exception) when (attempt < 2 && !cancellationToken.IsCancellationRequested &&
+                (exception is HttpRequestException or OperationCanceledException))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2 * (attempt + 1)), cancellationToken);
                 continue;
             }
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadAsStringAsync(cancellationToken);
+            using (response)
+            {
+                if (attempt < 2 && (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500))
+                {
+                    var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 * (attempt + 1));
+                    if (delay > TimeSpan.FromSeconds(30)) response.EnsureSuccessStatusCode();
+                    if (delay > TimeSpan.Zero) await Task.Delay(delay, cancellationToken);
+                    continue;
+                }
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsStringAsync(cancellationToken);
+            }
         }
     }
 }

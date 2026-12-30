@@ -16,7 +16,7 @@ public sealed class FileLoggingTests
             factory.Setup().LoadConfigurationFromFile(Path.Combine(AppContext.BaseDirectory, "nlog.config"));
             factory.Configuration.Variables["logDirectory"] = directory;
             factory.Configuration.Variables["logFileName"] = "test";
-            var target = factory.Configuration.AllTargets.OfType<FileTarget>().Single();
+            var target = Assert.Single(factory.Configuration.AllTargets.OfType<FileTarget>(), target => target.Name is "file" or "file_wrapped");
             target.ArchiveAboveSize = 64;
             target.MaxArchiveFiles = 2;
             factory.ReconfigExistingLoggers();
@@ -30,6 +30,34 @@ public sealed class FileLoggingTests
 
             Assert.Contains("Log entry 5", File.ReadAllText(Path.Combine(directory, "test.log")));
             Assert.Equal(2, Directory.GetFiles(Path.Combine(directory, "archive"), "test.*.log").Length);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void BirMarket_failure_is_written_to_both_dedicated_logs_with_the_product_link()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"bestsecret-birmarket-log-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            using var factory = new LogFactory();
+            factory.Setup().LoadConfigurationFromFile(Path.Combine(AppContext.BaseDirectory, "nlog.config"));
+            factory.Configuration.Variables["logDirectory"] = directory;
+            factory.Configuration.Variables["logFileName"] = "test";
+            factory.ReconfigExistingLoggers();
+            factory.GetLogger("BestSecret.Api.Features.Import.BirMarket.BirMarketSyncWorker").Info("Sync started");
+            const string url = "https://birmarket.az/product/123-fixture";
+            factory.GetLogger("BestSecret.Api.Features.Import.BirMarket.BirMarketImportFailures").Warn($"Image failed: {url}");
+            factory.Flush();
+            factory.Shutdown();
+            Assert.Contains(url, File.ReadAllText(Path.Combine(directory, "birmarket-failed.log")));
+            var sync = File.ReadAllText(Path.Combine(directory, "birmarket-sync.log"));
+            Assert.Contains("Sync started", sync);
+            Assert.Contains(url, sync);
         }
         finally
         {

@@ -47,6 +47,7 @@ internal static class ServiceRegistrator
         services.AddTransient<IImportProductMapper, ImportProductMapper>();
         services.AddTransient<IImportProductIdentity, ImportProductIdentity>();
         services.AddSingleton<IImportImageAddressPolicy, ImportImageAddressPolicy>();
+        services.AddTransient<IImportImageVerifier, ImportImageVerifier>();
         services.AddHttpClient<IImportImageDownloader, ImportImageDownloader>()
             .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
             {

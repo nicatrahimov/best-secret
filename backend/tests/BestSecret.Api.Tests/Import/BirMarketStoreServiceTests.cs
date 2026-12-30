@@ -35,4 +35,19 @@ public sealed class BirMarketStoreServiceTests
         Assert.True(await service.ExecuteAsync(store.Id, false));
         await transaction.Received(2).CommitAsync();
     }
+
+    [Fact]
+    public async Task Priority_is_validated_and_saved_without_triggering_sync()
+    {
+        var transactions = Substitute.For<IBestSecretTransactionFactory>();
+        var transaction = Substitute.For<IBestSecretTransaction>();
+        transactions.BeginAsync().Returns(transaction);
+        transaction.ExecuteAsync(Arg.Any<string>(), Arg.Any<object?>()).Returns(1);
+        var service = new BirMarketStoreService(Substitute.For<IBestSecretQuery<BirMarketStore>>(), transactions);
+        var id = Guid.CreateVersion7();
+        await Assert.ThrowsAsync<BirMarketStoreValidationException>(() => service.ExecuteAsync(id, 0));
+        Assert.True(await service.ExecuteAsync(id, 1));
+        await transaction.Received(1).ExecuteAsync(Arg.Is<string>(sql => sql.Contains("SET priority")), Arg.Any<object?>());
+        await transaction.Received(1).CommitAsync();
+    }
 }

@@ -44,9 +44,9 @@ internal sealed class BirMarketVariantMapper(IImportCatalogQuery catalog, IImpor
                 continue;
             }
             var variant = entry.Variants[0];
-            var key = variantIdentity.Key(variant.Volume, variant.ColorCode);
-            var matching = product.Variants.Where(item => variantIdentity.Key(item.Volume, item.ColorCode) == key).ToArray();
-            if (matching.Length == 0 && variant.Volume is not null && product.Variants.Count < 50)
+            var key = variantIdentity.Key(variant.Volume, variant.ColorCode ?? variant.ColorAz);
+            var matching = product.Variants.Where(item => variantIdentity.Key(item.Volume, item.ColorCode ?? item.ColorAz) == key).ToArray();
+            if (matching.Length == 0 && (variant.Volume is not null || variant.ColorCode is not null || variant.ColorAz is not null) && product.Variants.Count < 50)
             {
                 // Append just the new variant under the catalog lock; never rewrite admin-edited product fields.
                 if (await appender.ExecuteAsync(product.Id, variant, cancellationToken) is { } newId)
@@ -56,7 +56,7 @@ internal sealed class BirMarketVariantMapper(IImportCatalogQuery catalog, IImpor
                     continue;
                 }
                 product = await products.QueryAsync(product.Id);
-                matching = product?.Variants.Where(item => variantIdentity.Key(item.Volume, item.ColorCode) == key).ToArray() ?? [];
+                matching = product?.Variants.Where(item => variantIdentity.Key(item.Volume, item.ColorCode ?? item.ColorAz) == key).ToArray() ?? [];
             }
             if (matching.Length != 1)
             {

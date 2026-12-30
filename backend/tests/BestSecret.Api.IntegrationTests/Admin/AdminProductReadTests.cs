@@ -55,6 +55,11 @@ public sealed class AdminProductReadTests(BestSecretApiFactory factory) : IClass
         var inactiveItem = items.Single(i => i.GetProperty("id").GetGuid() == inactive);
         Assert.False(inactiveItem.GetProperty("isActive").GetBoolean());
         Assert.False(inactiveItem.GetProperty("needsAttention").GetBoolean());
+        Assert.False(inactiveItem.GetProperty("missingNameAz").GetBoolean());
+        Assert.False(inactiveItem.GetProperty("missingNameEn").GetBoolean());
+        Assert.False(inactiveItem.GetProperty("missingCategory").GetBoolean());
+        Assert.False(inactiveItem.GetProperty("missingAudience").GetBoolean());
+        Assert.False(inactiveItem.GetProperty("missingDefaultVariant").GetBoolean());
         Assert.Equal(100m, inactiveItem.GetProperty("price").GetDecimal());
         Assert.Equal(1, inactiveItem.GetProperty("variantCount").GetInt32());
         Assert.True(inactiveItem.GetProperty("inStock").GetBoolean());
@@ -74,6 +79,14 @@ public sealed class AdminProductReadTests(BestSecretApiFactory factory) : IClass
         var active = await ListIdsAsync("q=attnbrand&status=active");
 
         Assert.Equal([draft], needsAttention);
+        var drafts = await GetAsync($"{ProductsUrl}?q=attnbrand&status=needsAttention");
+        var item = Assert.Single(drafts.GetProperty("items").EnumerateArray());
+        Assert.True(item.GetProperty("needsAttention").GetBoolean());
+        Assert.True(item.GetProperty("missingNameAz").GetBoolean());
+        Assert.False(item.GetProperty("missingNameEn").GetBoolean());
+        Assert.True(item.GetProperty("missingCategory").GetBoolean());
+        Assert.True(item.GetProperty("missingAudience").GetBoolean());
+        Assert.False(item.GetProperty("missingDefaultVariant").GetBoolean());
         Assert.Equal(new[] { completeInactive, draft }.Order(), inactive.Order());
         Assert.Equal([complete], active);
     }

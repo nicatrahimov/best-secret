@@ -4,4 +4,5 @@ public interface IBirMarketSyncJobs
 {
     BirMarketSyncStatus Query();
     BirMarketSyncStatus Start();
+    BirMarketSyncStatus StartRetry();
 }

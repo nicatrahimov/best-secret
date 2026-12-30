@@ -32,6 +32,10 @@ public sealed class AdminProductsController(
         return product is null ? NotFound() : Ok(product);
     }
 
+    [HttpPatch("api/v1/admin/products/bulk")]
+    public async Task<IActionResult> BulkEdit([FromBody] BulkEditProductsRequest request, [FromServices] IBulkEditProductsCommand command) =>
+        Ok(new { updated = await command.ExecuteAsync(request.ToModel()) });
+
     [HttpPost("api/v1/admin/products")]
     public async Task<IActionResult> Create([FromBody] SaveProductRequest request)
     {

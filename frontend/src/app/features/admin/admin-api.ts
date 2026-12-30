@@ -51,8 +51,17 @@ export const productStatuses = ['all', 'active', 'inactive', 'needsAttention'] a
 export type ProductStatus = (typeof productStatuses)[number];
 export const productFlags = ['isActive', 'isFeatured', 'isBestSeller', 'isNew'] as const;
 export type ProductFlag = (typeof productFlags)[number];
+export const productAttentionFields = [
+  'missingNameAz',
+  'missingNameEn',
+  'missingCategory',
+  'missingAudience',
+  'missingDefaultVariant',
+] as const;
+export type ProductAttentionField = (typeof productAttentionFields)[number];
 
-export interface AdminProductRow extends AdminNamedItem, Record<ProductFlag, boolean> {
+export interface AdminProductRow
+  extends AdminNamedItem, Record<ProductFlag | ProductAttentionField, boolean> {
   brand: string;
   imageKey: string | null;
   variantCount: number;
@@ -77,11 +86,34 @@ export interface AdminProductFilters {
   page: number;
 }
 
+export interface BulkProductEdit {
+  productIds: string[];
+  isActive: boolean | null;
+  categoryId: string | null;
+  audienceId: string | null;
+  replaceCategories: boolean;
+  replaceAudiences: boolean;
+}
+
+export interface AdminNotification {
+  id: string;
+  severity: 'success' | 'warning' | 'error';
+  message: string | null;
+  addedProducts: number;
+  addedVariants: number;
+  availableVariants: number;
+  unavailableVariants: number;
+  warningCount: number;
+  occurredAt: string;
+  isRead: boolean;
+}
+
 export interface BirMarketStore {
   id: string;
   name: string;
   catalogUrl: string;
   isEnabled: boolean;
+  priority: number;
 }
 
 export interface BirMarketSyncResult {
@@ -94,6 +126,9 @@ export interface BirMarketSyncResult {
   skipped: number;
   absenceApplied: boolean;
   issues: string[];
+  failedImports: number;
+  repairedProducts: number;
+  retryOnly: boolean;
 }
 
 export interface BirMarketSyncStatus {
@@ -103,6 +138,31 @@ export interface BirMarketSyncStatus {
   finishedAt: string | null;
   result: BirMarketSyncResult | null;
   error: string | null;
+  stage: string | null;
+  retryOnly: boolean;
+  processed: number | null;
+  total: number | null;
+}
+
+export interface BirMarketFailedImport {
+  sourceId: string;
+  productUrl: string;
+  productName: string | null;
+  merchantName: string;
+  stage: string;
+  message: string;
+  httpStatus: number | null;
+  attempts: number;
+  firstFailedAt: string;
+  lastFailedAt: string;
+}
+
+export interface BirMarketSyncWarning {
+  id: string;
+  jobId: string;
+  severity: 'warning' | 'error';
+  message: string;
+  occurredAt: string;
 }
 
 export interface AdminVariantInput {
@@ -321,8 +381,48 @@ export class AdminApi {
     );
   }
 
+  setBirMarketStorePriority(id: string, priority: number) {
+    return this.authorized(
+      this.http.patch<void>(
+        `${adminRoot}/birmarket/stores/${id}/priority`,
+        { priority },
+        browserOnly,
+      ),
+    );
+  }
+
+  birMarketFailures() {
+    return this.get<BirMarketFailedImport[]>('/birmarket/failures');
+  }
+
+  retryBirMarketFailures() {
+    return this.authorized(
+      this.http.post<BirMarketSyncStatus>(adminRoot + '/birmarket/retry', {}, browserOnly),
+    );
+  }
+
   birMarketSyncStatus() {
     return this.get<BirMarketSyncStatus>('/birmarket/sync');
+  }
+
+  birMarketWarnings() {
+    return this.get<BirMarketSyncWarning[]>('/birmarket/warnings');
+  }
+
+  notifications() {
+    return this.get<AdminNotification[]>('/notifications');
+  }
+
+  markNotificationsRead(ids: string[]) {
+    return this.authorized(
+      this.http.patch<void>(adminRoot + '/notifications/read', ids, browserOnly),
+    );
+  }
+
+  bulkEditProducts(change: BulkProductEdit) {
+    return this.authorized(
+      this.http.patch<{ updated: number }>(adminRoot + '/products/bulk', change, browserOnly),
+    );
   }
 
   startBirMarketSync() {
