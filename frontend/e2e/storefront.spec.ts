@@ -225,6 +225,10 @@ test('the footer shows only the contact details the shop has entered', async ({ 
     /^\/kateqoriya\/.+/,
   );
   await expect(footer.getByRole('link', { name: 'Instagram' })).toHaveCount(0);
+  await expect(footer.getByRole('link', { name: 'TikTok' })).toHaveAttribute(
+    'href',
+    'https://www.tiktok.com/@_bestsecret',
+  );
 
   await page.route('**/api/v1/settings', (route) =>
     route.fulfill({
@@ -249,6 +253,7 @@ test('the footer shows only the contact details the shop has entered', async ({ 
   ]);
   await expect(footer.getByRole('link', { name: 'Instagram' })).toBeVisible();
   await expect(footer.getByRole('link', { name: 'Facebook' })).toHaveCount(0);
+  await expect(footer.getByRole('link', { name: 'TikTok' })).toHaveCount(0);
   await footer.getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/product\/cedar-perfume$/);
 });
