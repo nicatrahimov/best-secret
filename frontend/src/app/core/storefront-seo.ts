@@ -47,7 +47,7 @@ export class StorefrontSeo {
     if (paths) {
       const canonical = this.origin + paths[language];
       this.meta.updateTag({ property: 'og:url', content: canonical });
-      const image = details?.image ?? (details?.product ? undefined : '/atelier/best-secret.jpeg');
+      const image = details?.image ?? (details?.product ? undefined : '/brand/social.png');
       if (image) this.meta.updateTag({ property: 'og:image', content: this.origin + image });
       else this.meta.removeTag('property="og:image"');
       this.link('canonical', canonical);

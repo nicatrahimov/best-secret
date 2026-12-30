@@ -55,7 +55,11 @@
 
   .admin-brand {
     display: grid;
-    font: 600 1.5rem/1 var(--display);
+    gap: 2px;
+    img {
+      width: 168px;
+      height: auto;
+    }
     small {
       font: 500 0.78rem/1.4 var(--body);
       color: var(--admin-muted);

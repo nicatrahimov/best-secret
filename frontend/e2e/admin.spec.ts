@@ -51,9 +51,7 @@ test('an admin can publish a bilingual product with a photo visible to shoppers'
   const productApi = `/api/v1/admin/products/${id}`;
 
   await expect(page).toHaveURL(`${baseURL}/admin/products/${id}#product-images`);
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles(resolve('public/atelier/best-secret.jpeg'));
+  await page.locator('input[type="file"]').setInputFiles(resolve('public/brand/social.png'));
   const [upload] = await Promise.all([
     page.waitForResponse(
       (response) =>

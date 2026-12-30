@@ -225,11 +225,9 @@ body:has(.drawer[open]) {
 }
 .atelier .rose-mark {
   display: block;
-  background: url('/atelier/best-secret.jpeg') 48.05% 39.03% / 434.7826% auto no-repeat;
+  background: url('/brand/mark.svg') center / contain no-repeat;
   width: 44px;
-  aspect-ratio: 230/234;
-  filter: contrast(1.22);
-  mix-blend-mode: multiply;
+  aspect-ratio: 1197/1217;
 }
 @media (prefers-reduced-motion: reduce) {
   .atelier *,

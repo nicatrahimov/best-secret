@@ -14,17 +14,34 @@ test.describe('homepage images and social previews', () => {
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
 
-      const shareImageUrl = `${baseURL}/atelier/best-secret.jpeg`;
+      const shareImageUrl = `${baseURL}/brand/social.png`;
       await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute(
         'content',
         shareImageUrl,
       );
       const shareImage = await page.request.get(shareImageUrl);
       expect(shareImage.status()).toBe(200);
-      expect(shareImage.headers()['content-type']).toMatch(/^image\/jpeg\b/);
+      expect(shareImage.headers()['content-type']).toMatch(/^image\/png\b/);
 
-      const logo = await page.request.get('/atelier/best-secret.jpeg');
-      expect(logo.headers()['content-type']).toMatch(/^image\/jpeg/);
+      const logo = page
+        .getByRole('banner')
+        .getByRole('link', { name: 'Best Secret' })
+        .locator('img');
+      await expect(logo).toHaveJSProperty('complete', true);
+      expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
+        0,
+      );
+      for (const [path, type] of [
+        ['/brand/logo.svg', 'image/svg+xml'],
+        ['/brand/mark.svg', 'image/svg+xml'],
+        ['/favicon.svg', 'image/svg+xml'],
+        ['/favicon.ico', 'image/'],
+        ['/apple-touch-icon.png', 'image/png'],
+      ]) {
+        const file = await page.request.get(path);
+        expect(file.status()).toBe(200);
+        expect(file.headers()['content-type']).toContain(type);
+      }
       const hero = page.locator('.campaign .still img');
       await expect(hero).toHaveAttribute('src', '/atelier/hero.webp');
       for (const path of ['/atelier/hero.webp', '/atelier/cats.webp']) {
