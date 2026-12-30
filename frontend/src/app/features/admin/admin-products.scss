@@ -126,6 +126,11 @@
   font-size: 0.94rem;
   color: var(--admin-dark);
 }
+.admin-source-link {
+  color: var(--admin-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .admin-product-attention {
   display: flex;
   flex-wrap: wrap;

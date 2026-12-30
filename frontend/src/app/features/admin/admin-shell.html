@@ -43,6 +43,9 @@
               ariaCurrentWhenActive="page"
             >
               {{ 'admin.' + section.heading | transloco }}
+              @if (section.path === 'orders') {
+                <app-admin-new-orders />
+              }
             </a>
           }
         </nav>

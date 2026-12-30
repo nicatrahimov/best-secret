@@ -83,7 +83,11 @@ public sealed class BestSecretApiFactory(PostgresContainerFixture postgres)
             new("Admin:Password", "admin-test-password"),
             new("Admin:LoginAttemptsPerMinute", "1000"),
             new("Jwt:SigningKey", "test-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGHI"),
-            new("Storage:ImagesPath", _imagesPath)
+            new("Storage:ImagesPath", _imagesPath),
+            new("Orders:RequestsPerMinute", "1000"),
+            // Tests must never reach the real bot, even when a developer has one in .env.
+            new("TG:BOT:API:TOKEN", ""),
+            new("TG:CHAT:ID", "")
         ]));
     }
 

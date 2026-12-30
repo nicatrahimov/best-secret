@@ -39,7 +39,9 @@ internal sealed class BirMarketParser : IBirMarketParser
             }
             var id = product.Groups["id"].Value;
             observed.Add(id);
-            var prices = Matches(Text(anchor.Groups["body"].Value), @"(?<![\d.,])(?<price>\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:₼|AZN)")
+            // Elements stay separated: the installment badge "0-0-12" before "200.00 ₼" must not become 12 200.00.
+            var text = Text(Regex.Replace(anchor.Groups["body"].Value, "<[^>]+>", " | ", Options, RegexTimeout));
+            var prices = Matches(text, @"(?<![\d.,-])(?<price>\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)[\s|]*(?:₼|AZN)")
                 .Select(match => decimal.TryParse(match.Groups["price"].Value.Replace(" ", "", StringComparison.Ordinal).Replace(',', '.'),
                     NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var price) ? price : 0m).ToArray();
             if (prices.Length is < 1 or > 2 || prices.Any(price => price <= 0 || price > 99_999_999.99m))
@@ -129,7 +131,8 @@ internal sealed class BirMarketParser : IBirMarketParser
             var label = Match(html, @"(?:Brend|Brand)\s*:\s*(?:<[^>]+>\s*){0,10}(?<brand>[^<]+)");
             brand = Text(label.Groups["brand"].Value);
         }
-        foreach (Match meta in Matches(html, @"<meta\b(?<attributes>[^>]+)>"))
+        // og:image is a 280 px copy of the first structured image, so it is only used when there is no other image.
+        foreach (Match meta in images.Count > 0 ? [] : Matches(html, @"<meta\b(?<attributes>[^>]+)>").ToArray())
         {
             var attributes = meta.Groups["attributes"].Value;
             if (string.Equals(Attribute(attributes, "property"), "og:image", StringComparison.OrdinalIgnoreCase))

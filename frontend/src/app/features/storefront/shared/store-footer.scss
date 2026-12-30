@@ -83,3 +83,35 @@ a:hover {
     margin-top: 16px;
   }
 }
+
+:host(.beauty-edit) {
+  .site-footer {
+    background: #f3eee7;
+  }
+  h2 {
+    line-height: 1.2;
+  }
+  li {
+    padding: 0;
+  }
+  li a,
+  .base a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .about p {
+    display: none;
+  }
+  @media (max-width: 800px) {
+    .about {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .columns {
+      column-gap: 12px;
+    }
+  }
+}

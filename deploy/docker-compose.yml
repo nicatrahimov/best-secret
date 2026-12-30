@@ -31,6 +31,8 @@ services:
       ADMIN__PASSWORD: ${ADMIN__PASSWORD:?Set ADMIN__PASSWORD in deploy/.env}
       SITE__BASEURL: ${SITE__BASEURL:-https://${DOMAIN:?Set DOMAIN in deploy/.env}}
       API__DOCSENABLED: ${API__DOCSENABLED:-false}
+      TG__BOT__API__TOKEN: ${TG__BOT__API__TOKEN:-}
+      TG__CHAT__ID: ${TG__CHAT__ID:-}
       ReverseProxy__Address: ${CADDY_PROXY_IP:-172.29.50.2}
     volumes:
       - images:/data/images

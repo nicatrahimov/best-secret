@@ -1,5 +1,6 @@
 export const adminSections = [
   { path: 'dashboard', heading: 'dashboard' },
+  { path: 'orders', heading: 'orders.title' },
   { path: 'products', heading: 'products' },
   { path: 'categories', heading: 'management.categories' },
   { path: 'audiences', heading: 'management.audiences' },

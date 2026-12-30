@@ -16,12 +16,12 @@ internal sealed class BirMarketSourceLinks(IBestSecretQuery<BirMarketSourceLink>
         FROM birmarket_stores ORDER BY priority, created_at, merchant_key FOR UPDATE
         """;
     private const string UpsertSql = """
-        INSERT INTO birmarket_source_links(store_id, source_id, variant_id, is_present, last_seen_at)
-        SELECT @storeId, @sourceId, v.id, true, now()
+        INSERT INTO birmarket_source_links(store_id, source_id, variant_id, product_url, is_present, last_seen_at)
+        SELECT @storeId, @sourceId, v.id, @productUrl, true, now()
         FROM product_variants v JOIN products p ON p.id = v.product_id
         WHERE v.id = @variantId AND p.external_ref LIKE 'birmarket:%'
         ON CONFLICT (store_id, source_id) DO UPDATE
-          SET variant_id = EXCLUDED.variant_id, is_present = true, last_seen_at = now()
+          SET variant_id = EXCLUDED.variant_id, product_url = EXCLUDED.product_url, is_present = true, last_seen_at = now()
         """;
     private const string MissingSql = """
         UPDATE birmarket_source_links SET is_present = false
@@ -84,7 +84,7 @@ internal sealed class BirMarketSourceLinks(IBestSecretQuery<BirMarketSourceLink>
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (listing.StoreId is not { } storeId || !scanned.Contains(storeId) || !mapped.TryGetValue(listing.ProductId, out var variantId)) continue;
-            if (await transaction.ExecuteAsync(UpsertSql, new { storeId, sourceId = listing.ProductId, variantId }) != 1) allowAbsence = false;
+            if (await transaction.ExecuteAsync(UpsertSql, new { storeId, sourceId = listing.ProductId, variantId, productUrl = listing.ProductUrl.AbsoluteUri }) != 1) allowAbsence = false;
             else
             {
                 confirmed.Add(variantId);

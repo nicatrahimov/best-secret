@@ -36,7 +36,7 @@ describe('footer contact details', () => {
       }),
       'az',
     );
-    expect(contact.phone).toEqual({ label: '+994 (70) 340-84-34', href: 'tel:+994703408434' });
+    expect(contact.phone).toEqual({ label: '+994 70 340 84 34', href: 'tel:+994703408434' });
     expect(contact.email).toEqual({ label: 'shop@example.com', href: 'mailto:shop@example.com' });
     expect(contact.social).toEqual([
       { label: 'Instagram', href: 'https://instagram.com/shop' },

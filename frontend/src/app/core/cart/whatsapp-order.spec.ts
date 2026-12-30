@@ -39,23 +39,57 @@ describe('WhatsApp order', () => {
     const url = new URL(whatsappOrderUrl(quote, number, 'az', origin)!);
     const text = url.searchParams.get('text')!;
     expect(url.origin + url.pathname).toBe('https://wa.me/' + number);
-    expect(text).toContain('1. Valentino Roma Ətri');
-    expect(text).toContain('Həcm: 100 ml');
-    expect(text).toContain('Qiymət: 199 AZN (əvvəlki qiymət: 250 AZN, −20%)');
-    expect(text).toContain('Ümumi qənaət: 102 AZN');
-    expect(text).toContain('Cəmi: 398 AZN');
-    expect(text).toContain(origin + '/mehsul/roma-etir');
-    expect(text).not.toContain('Stokda olmayan');
+    expect(text).toBe(
+      [
+        'Salam, Best Secret! Sifarişim:',
+        '',
+        '1. Valentino Roma Ətri, 100 ml',
+        '2 × 199 AZN = 398 AZN (−20%)',
+        origin + '/mehsul/roma-etir',
+        '',
+        'Cəmi: 398 AZN (qənaət: 102 AZN)',
+      ].join('\n'),
+    );
   });
 
   it('uses the English path and includes an optional shade and code', () => {
-    const shaded = { ...perfume, volume: null, colorEn: 'Rose', colorCode: '03' };
+    const shaded = {
+      ...perfume,
+      quantity: 1,
+      volume: null,
+      colorEn: 'Rose',
+      colorCode: '03',
+      salePrice: null,
+      lineTotal: 250,
+    };
     const text = new URL(
-      whatsappOrderUrl({ ...quote, lines: [shaded] }, number, 'en', origin)!,
+      whatsappOrderUrl(
+        { lines: [shaded], subtotal: 250, total: 250, savings: 0 },
+        number,
+        'en',
+        origin,
+      )!,
     ).searchParams.get('text');
-    expect(text).toContain('Shade: Rose · 03');
-    expect(text).toContain(origin + '/en/product/roma-perfume');
-    expect(text).not.toContain('Volume:');
+    expect(text).toBe(
+      [
+        'Hello, Best Secret! My order:',
+        '',
+        '1. Valentino Roma Perfume, Rose · 03',
+        '1 × 250 AZN',
+        origin + '/en/product/roma-perfume',
+        '',
+        'Total: 250 AZN',
+      ].join('\n'),
+    );
+  });
+
+  it('starts with the order number when the order is saved', () => {
+    const firstLine = (language: 'az' | 'en') =>
+      new URL(whatsappOrderUrl(quote, number, language, origin, 'AZN', 1042)!).searchParams
+        .get('text')!
+        .split('\n')[0];
+    expect(firstLine('az')).toBe('Salam, Best Secret! Sifariş №1042:');
+    expect(firstLine('en')).toBe('Hello, Best Secret! Order №1042:');
   });
 
   it('rejects empty and unavailable orders and invalid settings numbers', () => {

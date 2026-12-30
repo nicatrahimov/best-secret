@@ -18,6 +18,9 @@ internal sealed class GlobalConfigurationService(IConfiguration configuration, b
             throw new InvalidOperationException("Jwt:SigningKey must be at least 32 bytes.");
         }
 
-        return global;
+        return global with
+        {
+            Telegram = new TelegramConfiguration(configuration["TG:BOT:API:TOKEN"]?.Trim(), configuration["TG:CHAT:ID"]?.Trim())
+        };
     }
 }

@@ -21,4 +21,7 @@ public sealed record AdminProductModel(
     ImmutableList<Guid> AudienceIds,
     ImmutableList<ProductVariantModel> Variants,
     ImmutableList<ProductImageModel> Images,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt)
+{
+    public ImmutableList<ProductSourceLinkModel> SourceLinks { get; init; } = [];
+}

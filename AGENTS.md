@@ -18,7 +18,7 @@ backend/
   BestSecret.slnx  Directory.Build.props  Directory.Packages.props  .editorconfig
   src/    BestSecret.Api, BestSecret.<Feature>(+ .Implementation), Admins (+ .Implementation), Storage (+ .Implementation), Configuration, Logging, Sql, Common (+ .Implementation)
   tests/  BestSecret.Api.IntegrationTests (WebApplicationFactory + Testcontainers Postgres)
-          BestSecret.Admins.Tests, BestSecret.Storage.Tests, BestSecret.Settings.Tests, BestSecret.Audiences.Tests,
+          BestSecret.Admins.Tests, BestSecret.Storage.Tests, BestSecret.Settings.Tests, BestSecret.Audiences.Tests, BestSecret.Orders.Tests,
           BestSecret.Common.Tests, BestSecret.Products.Tests, BestSecret.Categories.Tests, BestSecret.Api.Tests (unit tests, NSubstitute, no Docker)
 docs/superpowers/   spec, roadmap, plans
 ```
@@ -35,7 +35,7 @@ dotnet test --project backend/tests/BestSecret.Products.Tests   # one unit-test 
 dotnet test backend/BestSecret.slnx --filter-class "*ClassName"   # one class; `--filter` does not work (MTP runner)
 ```
 
-Copy the root `.env.example` to `.env` and supply `POSTGRES_PASSWORD`, `JWT__SIGNINGKEY` (at least 32 UTF-8 bytes), and `ADMIN__PASSWORD`. Development first-admin seeding uses the `admin` username. To override image storage set `STORAGE__IMAGESPATH`.
+Copy the root `.env.example` to `.env` and supply `POSTGRES_PASSWORD`, `JWT__SIGNINGKEY` (at least 32 UTF-8 bytes), and `ADMIN__PASSWORD`. Development first-admin seeding uses the `admin` username. To override image storage set `STORAGE__IMAGESPATH`. New orders go to Telegram only when both `TG__BOT__API__TOKEN` and `TG__CHAT__ID` are set. The bot token is part of the request address, so never turn on request logging for that client.
 
 ## Rules
 
@@ -55,4 +55,5 @@ Copy the root `.env.example` to `.env` and supply `POSTGRES_PASSWORD`, `JWT__SIG
 ## Docs
 
 - Spec: [docs/superpowers/specs/2026-12-20-best-secret-platform-design.md](docs/superpowers/specs/2026-12-20-best-secret-platform-design.md)
+- Orders: [docs/superpowers/specs/2026-12-30-orders-design.md](docs/superpowers/specs/2026-12-30-orders-design.md)
 - Roadmap: [docs/superpowers/plans/2026-12-20-best-secret-roadmap.md](docs/superpowers/plans/2026-12-20-best-secret-roadmap.md)

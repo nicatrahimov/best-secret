@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { catalogPath, homePath, Language, otherLanguage } from '../../../core/catalog-query';
 import { CartStore } from '../../../core/cart/cart-store';
 import { StoreDetails } from '../../../core/storefront-api';
+import { footerContact } from './footer-contact';
 import { CategoryDrawer } from './category-drawer';
 
 @Component({
@@ -20,7 +21,14 @@ export class StoreHeader {
   readonly currentCategory = input<string>();
   readonly alternatePath = input.required<string>();
   readonly alternateParams = input<Params>({});
+  readonly editorial = input(false);
   readonly localSearch = input(true);
+  protected readonly contact = computed(() => {
+    const settings = this.content().settings;
+    return settings && (settings.phoneDisplay?.trim() || settings.whatsappNumber)
+      ? footerContact(settings, this.language())
+      : null;
+  });
   protected readonly homePath = homePath;
   protected readonly catalogPath = catalogPath;
   protected readonly alternateLanguage = computed(() => otherLanguage(this.language()));

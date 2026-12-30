@@ -52,6 +52,18 @@ export const adminRoutes: Routes = [
         data: { heading: 'dashboard' },
       },
       {
+        path: 'orders',
+        canActivate: [requireAdmin],
+        loadComponent: () => import('./management/admin-orders').then((m) => m.AdminOrders),
+        data: { heading: 'orders.title' },
+      },
+      {
+        path: 'orders/:id',
+        canActivate: [requireAdmin],
+        loadComponent: () => import('./management/admin-order').then((m) => m.AdminOrder),
+        data: { heading: 'orders.title' },
+      },
+      {
         path: 'products',
         component: AdminProducts,
         canActivate: [requireAdmin],

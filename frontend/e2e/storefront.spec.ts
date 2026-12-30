@@ -25,9 +25,14 @@ test.describe('homepage images and social previews', () => {
 
       const logo = await page.request.get('/atelier/best-secret.jpeg');
       expect(logo.headers()['content-type']).toMatch(/^image\/jpeg/);
-      await expect(
-        page.locator('main img[src^="/images/poc-"], main img[src^="/atelier/"]'),
-      ).toHaveCount(0);
+      const hero = page.locator('.campaign .still img');
+      await expect(hero).toHaveAttribute('src', '/atelier/hero.webp');
+      for (const path of ['/atelier/hero.webp', '/atelier/cats.webp']) {
+        const image = await page.request.get(path);
+        expect(image.status()).toBe(200);
+        expect(image.headers()['content-type']).toMatch(/^image\/webp\b/);
+      }
+      await expect(page.locator('main img[src^="/images/poc-"]')).toHaveCount(0);
 
       expect((await page.request.get('/images/poc-missing.webp')).status()).toBe(404);
     });
@@ -231,7 +236,7 @@ test('the footer shows only the contact details the shop has entered', async ({ 
   await expect(page).toHaveURL(/\/en\/product\/cedar-perfume$/);
 });
 
-test('checkout revalidates both variants and opens WhatsApp with the AZ order', async ({
+test('an order without a phone number is saved and confirmed on WhatsApp', async ({
   page,
   context,
   baseURL,
@@ -251,14 +256,14 @@ test('checkout revalidates both variants and opens WhatsApp with the AZ order', 
   await add.click();
   await expect(cart.getByText('220 AZN', { exact: true })).toBeVisible();
 
-  const [quoteResponse, popup] = await Promise.all([
+  const [quoteResponse, orderResponse] = await Promise.all([
     page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === '/api/v1/cart/validate' &&
         response.request().method() === 'POST',
     ),
-    page.waitForEvent('popup'),
-    cart.getByRole('button', { name: 'WhatsApp ilə sifariş et', exact: true }).click(),
+    page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/orders'),
+    cart.getByRole('button', { name: 'Sifariş et', exact: true }).click(),
   ]);
   expect(quoteResponse.status()).toBe(200);
   expect(await quoteResponse.json()).toMatchObject({
@@ -270,33 +275,58 @@ test('checkout revalidates both variants and opens WhatsApp with the AZ order', 
     savings: 40,
     total: 220,
   });
+  expect(orderResponse.status()).toBe(200);
+  const { number } = await orderResponse.json();
+  await expect(cart.getByRole('heading', { name: 'Sifarişinizi təsdiqləyin' })).toBeFocused();
+  await expect(cart.getByText(`Sifariş №${number}`, { exact: true })).toBeVisible();
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    cart.getByRole('link', { name: 'WhatsApp-a keçid et' }).click(),
+  ]);
   await popup.waitForURL('https://wa.me/994703408434?text=*');
   const message = new URL(popup.url()).searchParams.get('text');
   expect(message).toBe(
     [
-      'Salam, Best Secret! Aşağıdakı məhsulları sifariş etmək istəyirəm:',
+      `Salam, Best Secret! Sifariş №${number}:`,
       '',
-      '1. Best Secret Sidr ətri',
-      '   - Həcm: 100 ml',
-      '   - Say: 2',
-      '   - Qiymət: 80 AZN (əvvəlki qiymət: 100 AZN, −20%)',
-      '   - Ara cəm: 160 AZN',
-      `   ${baseURL}/mehsul/sidr-etri`,
+      '1. Best Secret Sidr ətri, 100 ml',
+      '2 × 80 AZN = 160 AZN (−20%)',
+      `${baseURL}/mehsul/sidr-etri`,
       '',
-      '2. Best Secret Sidr ətri',
-      '   - Həcm: 60 ml',
-      '   - Say: 1',
-      '   - Qiymət: 60 AZN',
-      '   - Ara cəm: 60 AZN',
-      `   ${baseURL}/mehsul/sidr-etri`,
+      '2. Best Secret Sidr ətri, 60 ml',
+      '1 × 60 AZN',
+      `${baseURL}/mehsul/sidr-etri`,
       '',
-      'Ümumi ara cəm: 260 AZN',
-      'Ümumi qənaət: 40 AZN',
-      'Cəmi: 220 AZN',
-      '',
-      'Zəhmət olmasa, məhsulların mövcudluğunu təsdiqləyin.',
+      'Cəmi: 220 AZN (qənaət: 40 AZN)',
     ].join('\n'),
   );
+
+  // The cart stays, and sending it again does not create a second order.
+  await cart.getByRole('button', { name: 'Səbətə qayıt' }).click();
+  await cart.getByRole('button', { name: 'Sifariş et', exact: true }).click();
+  await expect(cart.getByText(`Sifariş №${number}`, { exact: true })).toBeVisible();
+});
+
+test('a phone number is checked, and WhatsApp still works when the order cannot be saved', async ({
+  page,
+}) => {
+  await page.goto('/en/product/cedar-perfume');
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+  const cart = page.getByRole('dialog', { name: 'Your cart' });
+  const phone = cart.getByLabel('Phone number (optional)');
+  const order = cart.getByRole('button', { name: 'Place order', exact: true });
+  await phone.fill('123');
+  await order.click();
+  await expect(cart.getByText('Enter a valid number or leave the field empty.')).toBeVisible();
+  await expect(phone).toBeFocused();
+
+  await page.route('**/api/v1/orders', (route) => route.fulfill({ status: 503 }));
+  await phone.fill('050 123 45 67');
+  await order.click();
+  await expect(cart.getByText('Your order could not be saved.')).toBeVisible();
+  const link = cart.getByRole('link', { name: 'Continue to WhatsApp' });
+  const message = new URL((await link.getAttribute('href'))!).searchParams.get('text');
+  expect(message).toMatch(/^Hello, Best Secret! My order:/);
 });
 
 test('the category drawer opens from the left and follows the current category', async ({
@@ -325,7 +355,7 @@ test('the category drawer opens from the left and follows the current category',
   await expect(page.locator('h1')).toHaveText('Kişilər');
   await menu.click();
   await drawer.getByRole('link', { name: 'Ana səhifə' }).click();
-  await expect(page.locator('h1')).toContainText('Sizin ətriniz,');
+  await expect(page.locator('h1')).toContainText('Gözəllik sizin');
   await expect(drawer).toBeHidden();
 });
 
@@ -391,25 +421,29 @@ test.describe('mobile storefront', () => {
     await page.locator('.product-card .product-link').filter({ hasText: 'Cedar Perfume' }).tap();
     await page.getByRole('button', { name: 'Add to cart', exact: true }).tap();
     const cart = page.getByRole('dialog', { name: 'Your cart' });
-    await expect(
-      cart.getByRole('button', { name: 'Order via WhatsApp', exact: true }),
-    ).toBeEnabled();
+    await expect(cart.getByRole('button', { name: 'Place order', exact: true })).toBeEnabled();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 });
 
-for (const width of [390, 1366]) {
+for (const width of [360, 768, 1280, 1440]) {
   test('homepage navigation, search and cart at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
     await page.goto('/');
-    await expect(page.locator('h1')).toContainText('Sizin ətriniz,');
-    await expect(page.locator('.banner-card')).toHaveCount(0);
-    await page.locator('.tile').first().click();
-    await expect(page).toHaveURL(/kat=/);
-    await page.locator('.language-link').click();
-    await expect(page).toHaveURL(/en\?cat=/);
-    await page.locator('.tile[aria-pressed=true]').click();
+    await expect(page.locator('h1')).toContainText('Gözəllik sizin');
+    await expect(page.locator('.campaign .buy')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.locator('.collection').first().click();
+    await expect(page).toHaveURL(/\/kateqoriya\//);
+    await page.goto('/');
+    if (await page.locator('.language-link').isVisible()) {
+      await page.locator('.language-link').click();
+    } else {
+      await page.locator('.header-menu').click();
+      await page.getByRole('dialog').getByRole('link', { name: 'English' }).click();
+    }
     await expect(page).toHaveURL(/\/en$/);
+    await page.locator('.header-search').click();
     const search = page.getByRole('combobox', { name: 'Search products' });
     await search.fill('Cedar');
     await search.press('Enter');

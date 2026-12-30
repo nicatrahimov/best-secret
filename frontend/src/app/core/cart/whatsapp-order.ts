@@ -3,30 +3,18 @@ import { CartQuote, cartLineName } from './cart-model';
 
 const copy = {
   az: {
-    greeting: 'Salam, Best Secret! Aşağıdakı məhsulları sifariş etmək istəyirəm:',
-    volume: 'Həcm',
-    color: 'Rəng',
-    quantity: 'Say',
-    price: 'Qiymət',
-    previous: 'əvvəlki qiymət',
-    lineTotal: 'Ara cəm',
-    subtotal: 'Ümumi ara cəm',
-    savings: 'Ümumi qənaət',
+    greeting: 'Salam, Best Secret! ',
+    mine: 'Sifarişim:',
+    order: 'Sifariş',
     total: 'Cəmi',
-    confirmation: 'Zəhmət olmasa, məhsulların mövcudluğunu təsdiqləyin.',
+    savings: 'qənaət',
   },
   en: {
-    greeting: 'Hello, Best Secret! I would like to order the following products:',
-    volume: 'Volume',
-    color: 'Shade',
-    quantity: 'Quantity',
-    price: 'Price',
-    previous: 'previous price',
-    lineTotal: 'Line total',
-    subtotal: 'Subtotal',
-    savings: 'Total savings',
+    greeting: 'Hello, Best Secret! ',
+    mine: 'My order:',
+    order: 'Order',
     total: 'Total',
-    confirmation: 'Please confirm that the products are available.',
+    savings: 'saved',
   },
 };
 
@@ -43,6 +31,7 @@ export function whatsappOrderUrl(
   language: Language,
   origin: string,
   currency = 'AZN',
+  number: number | null = null,
 ) {
   if (!/^\d{8,15}$/.test(phone)) return null;
   const items = quote.lines.filter((line) => line.status === 'ok');
@@ -60,27 +49,19 @@ export function whatsappOrderUrl(
     const shade = language === 'en' ? line.colorEn : line.colorAz;
     const color = [shade, line.colorCode].filter(Boolean).join(' · ');
     const slug = (language === 'en' ? line.slugEn : line.slugAz) ?? line.slugAz ?? line.slugEn;
-    const price = line.price ?? 0;
-    const sale =
-      line.salePrice === null
-        ? money(price)
-        : `${money(line.salePrice)} (${words.previous}: ${money(price)}, −${line.discountPercent}%)`;
+    const details = [title, line.volume, color].filter(Boolean).join(', ');
+    const sum = line.quantity > 1 ? ' = ' + money(line.lineTotal) : '';
+    const discount = line.salePrice === null ? '' : ` (−${line.discountPercent}%)`;
     return [
-      `${i + 1}. ${title}`,
-      ...(line.volume ? [`   - ${words.volume}: ${line.volume}`] : []),
-      ...(color ? [`   - ${words.color}: ${color}`] : []),
-      `   - ${words.quantity}: ${line.quantity}`,
-      `   - ${words.price}: ${sale}`,
-      `   - ${words.lineTotal}: ${money(line.lineTotal)}`,
-      ...(slug ? ['   ' + new URL(collectionPath('product', language, slug), origin).href] : []),
+      `${i + 1}. ${details}`,
+      `${line.quantity} × ${money(line.salePrice ?? line.price ?? 0)}${sum}${discount}`,
+      ...(slug ? [new URL(collectionPath('product', language, slug), origin).href] : []),
     ].join('\n');
   });
 
-  const totals = [
-    words.subtotal + ': ' + money(quote.subtotal),
-    ...(quote.savings > 0 ? [words.savings + ': ' + money(quote.savings)] : []),
-    words.total + ': ' + money(quote.total),
-  ].join('\n');
-  const message = [words.greeting, ...entries, totals, words.confirmation].join('\n\n');
+  const savings = quote.savings > 0 ? ` (${words.savings}: ${money(quote.savings)})` : '';
+  const total = `${words.total}: ${money(quote.total)}${savings}`;
+  const greeting = words.greeting + (number === null ? words.mine : `${words.order} №${number}:`);
+  const message = [greeting, ...entries, total].join('\n\n');
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
 }

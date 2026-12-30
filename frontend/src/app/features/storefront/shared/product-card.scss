@@ -164,3 +164,57 @@ h3 {
     right: 9px;
   }
 }
+
+.edit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  .media {
+    background: white;
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+  }
+  .brand {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h3 {
+    font: 500 1rem/1.4 var(--body);
+    margin: 0;
+  }
+  .price {
+    margin-top: auto;
+    padding: 8px 0;
+  }
+  .options {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .discount {
+    background: white;
+    padding: 4px;
+    border-radius: 4px;
+  }
+  .purchase {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    min-height: 48px;
+    padding: 8px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    color: var(--accent);
+    font-weight: 600;
+    background: transparent;
+    transition: transform var(--quick) var(--ease);
+  }
+  .purchase:hover:not(:disabled) {
+    background: var(--accent);
+    color: white;
+  }
+  .purchase:active {
+    transform: scale(0.98);
+  }
+}

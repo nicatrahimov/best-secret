@@ -31,7 +31,43 @@
       </header>
 
       <div class="drawer-body">
-        @if (cart.lines().length) {
+        @if (cart.placed(); as placed) {
+          <section class="order-result" aria-labelledby="order-result-title">
+            <span class="rose-mark" aria-hidden="true"></span>
+            <h3 id="order-result-title" #resultHeading tabindex="-1">
+              {{ (placed.hasPhone ? 'cart.accepted' : 'cart.confirmTitle') | transloco }}
+            </h3>
+            <p class="order-number">
+              {{ 'cart.orderNumber' | transloco: { number: placed.number } }}
+            </p>
+            <p>{{ (placed.hasPhone ? 'cart.acceptedText' : 'cart.confirmText') | transloco }}</p>
+            @if (placed.hasPhone) {
+              <button type="button" class="button button--dark" (click)="cart.close()">
+                {{ 'cart.continue' | transloco }}
+              </button>
+              @if (placed.whatsappUrl; as url) {
+                <a class="cart-text" [href]="url" target="_blank" rel="noopener noreferrer"
+                  >{{ 'cart.write' | transloco }} <span aria-hidden="true">↗</span></a
+                >
+              }
+            } @else {
+              @if (placed.whatsappUrl; as url) {
+                <a
+                  class="button whatsapp-checkout"
+                  [href]="url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ 'cart.openWhatsApp' | transloco }} <span aria-hidden="true">↗</span></a
+                >
+              } @else {
+                <p class="out-of-stock" role="alert">{{ 'cart.settingsFailed' | transloco }}</p>
+              }
+              <button type="button" class="cart-text" (click)="cart.backToCart()">
+                {{ 'cart.back' | transloco }}
+              </button>
+            }
+          </section>
+        } @else if (cart.lines().length) {
           @if (cart.changes().length) {
             <div class="cart-notice" role="status">
               <strong>{{ 'cart.changed' | transloco }}</strong>
@@ -157,7 +193,7 @@
         }
       </div>
 
-      @if (cart.lines().length) {
+      @if (cart.lines().length && !cart.placed()) {
         <footer class="cart-foot">
           @if (cart.quote(); as quote) {
             <dl class="totals">
@@ -183,24 +219,44 @@
               </button>
             }
           }
-          @if (cart.problem() === 'settings') {
-            <p class="out-of-stock" role="alert">{{ 'cart.settingsFailed' | transloco }}</p>
+          @if (cart.problem() === 'order') {
+            <div class="cart-notice" role="alert">
+              <p>{{ 'cart.orderFailed' | transloco }}</p>
+              @if (cart.fallbackUrl(); as url) {
+                <a class="cart-text" [href]="url" target="_blank" rel="noopener noreferrer"
+                  >{{ 'cart.openWhatsApp' | transloco }} <span aria-hidden="true">↗</span></a
+                >
+              }
+            </div>
           }
           @if (cart.busy()) {
             <p role="status">{{ 'cart.checking' | transloco }}</p>
           }
-          <button
-            type="button"
-            class="button whatsapp-checkout"
-            [disabled]="!cart.canOrder()"
-            (click)="cart.checkout(language())"
-          >
-            {{ (cart.changes().length ? 'cart.confirmOrder' : 'cart.order') | transloco }}
-            <span aria-hidden="true">↗</span>
-          </button>
-          <p class="checkout-note" aria-live="polite">
-            {{ (cart.whatsAppOpened() ? 'cart.opened' : 'cart.note') | transloco }}
-          </p>
+          <form class="order-form" novalidate (submit)="$event.preventDefault(); order(phoneInput)">
+            <label for="order-phone">{{ 'cart.phone' | transloco }}</label>
+            <input
+              #phoneInput
+              id="order-phone"
+              type="tel"
+              autocomplete="tel"
+              maxlength="40"
+              placeholder="0XX XXX XX XX"
+              aria-describedby="order-phone-note"
+              [attr.aria-invalid]="cart.problem() === 'phone' || null"
+              [value]="phone()"
+              (input)="phone.set(phoneInput.value)"
+            />
+            <p id="order-phone-note" class="checkout-note" aria-live="polite">
+              @if (cart.problem() === 'phone') {
+                <span class="out-of-stock">{{ 'cart.phoneInvalid' | transloco }}</span>
+              } @else {
+                {{ 'cart.phoneNote' | transloco }}
+              }
+            </p>
+            <button type="submit" class="button whatsapp-checkout" [disabled]="!cart.canOrder()">
+              {{ (cart.changes().length ? 'cart.confirmOrder' : 'cart.order') | transloco }}
+            </button>
+          </form>
           <div class="cart-foot-actions">
             <button type="button" class="cart-text" (click)="cart.close()">
               {{ 'cart.continue' | transloco }}

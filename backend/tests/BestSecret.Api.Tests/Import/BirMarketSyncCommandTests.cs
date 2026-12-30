@@ -74,6 +74,29 @@ public sealed class BirMarketSyncCommandTests
         Assert.Equal(["birmarket:1: Missing category"], outcome.Issues);
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public async Task Only_a_listing_that_cannot_be_matched_withholds_missing_updates(bool importFails, bool detailsFail, bool allowed)
+    {
+        var result = new ScrapeResult(new CatalogFile([], []), 1, 0, 0,
+            detailsFail ? [new ScrapeIssue("https://birmarket.az/product/1-test", "Not found") { SourceId = "1" }] : [], [])
+        { IsComplete = true, Snapshots = [new MerchantSnapshot(_active.Id, ["1"])] };
+        _scraper.FetchAsync(Arg.Any<ImmutableList<Merchant>>(), 500, Arg.Any<IReadOnlySet<string>>(), CancellationToken.None).Returns(result);
+        _importer.ExecuteAsync(result.Catalog, CancellationToken.None).Returns(new ImportReport(false,
+            importFails ? [new ImportItemResult("product", "birmarket:1", "error", true, ["At least one valid product image is required."])] : []));
+        _mapper.ExecuteAsync(result.SourceEntries, Arg.Any<Dictionary<string, Guid>>(), CancellationToken.None)
+            .Returns(new BirMarketMappingResult([], 0, 0, allowed ? [] : ["Could not uniquely map variant: birmarket:1."]));
+        _links.ExecuteAsync(result.Snapshots, result.AllListings, Arg.Any<IReadOnlyDictionary<string, Guid>>(), Arg.Any<bool>(), CancellationToken.None)
+            .Returns(call => new BirMarketStockResult(0, 0, call.ArgAt<bool>(3)));
+
+        var outcome = await Command().ExecuteAsync(CancellationToken.None);
+
+        Assert.Equal(allowed, outcome.AbsenceApplied);
+        Assert.Equal(allowed ? 1 : 2, outcome.Issues.Count);
+    }
+
     [Fact]
     public async Task Retry_fetches_only_pending_sources_and_never_marks_unrelated_stock_missing()
     {

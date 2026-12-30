@@ -31,6 +31,7 @@ import { ModalDrawer } from './modal-drawer';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoryDrawer {
+  readonly languagePath = input<string | null>(null);
   readonly open = model(false);
   readonly language = input.required<Language>();
   readonly content = input.required<StoreDetails>();

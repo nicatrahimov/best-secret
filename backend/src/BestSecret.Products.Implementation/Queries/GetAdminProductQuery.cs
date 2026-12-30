@@ -12,6 +12,7 @@ internal sealed class GetAdminProductQuery(
     IBestSecretQuery<ProductImageModel> imagesQuery,
     IBestSecretQuery<Guid> categoryIdsQuery,
     IBestSecretQuery<Guid> audienceIdsQuery,
+    IBestSecretQuery<ProductSourceLinkModel> sourceLinksQuery,
     IAdminProductMapper mapper) : IGetAdminProductQuery
 {
     private const string ProductSql = """
@@ -78,6 +79,29 @@ internal sealed class GetAdminProductQuery(
         ORDER BY a.sort_order, a.id
         """;
 
+    // The import reference still leads to BirMarket after its store or variant was removed.
+    private const string SourceLinksSql = """
+        WITH links AS (
+            SELECT l.product_url, string_agg(s.name, ', ' ORDER BY s.priority, s.name) AS stores,
+                   NULLIF(concat_ws(', ', v.volume, v.color_az, v.color_code), '') AS variant,
+                   bool_or(l.is_present) AS is_present, v.sort_order
+            FROM birmarket_source_links l
+            JOIN birmarket_stores s ON s.id = l.store_id
+            JOIN product_variants v ON v.id = l.variant_id
+            WHERE v.product_id = @id AND l.product_url IS NOT NULL
+            GROUP BY l.product_url, v.id
+            UNION ALL
+            SELECT 'https://birmarket.az/product/' || substring(p.external_ref from '^birmarket:([0-9]+)$'), NULL, NULL, false, 0
+            FROM products p
+            WHERE p.id = @id AND p.external_ref ~ '^birmarket:[0-9]+$'
+              AND NOT EXISTS (SELECT 1 FROM birmarket_source_links l JOIN product_variants v ON v.id = l.variant_id
+                              WHERE v.product_id = p.id AND l.product_url IS NOT NULL)
+        )
+        SELECT l.product_url AS "Url", l.stores AS "Stores", l.variant AS "Variant", l.is_present AS "IsPresent"
+        FROM links l
+        ORDER BY l.sort_order, l.product_url
+        """;
+
     public async Task<AdminProductModel?> QueryAsync(Guid id)
     {
         var parameters = new { id };
@@ -92,6 +116,8 @@ internal sealed class GetAdminProductQuery(
         var categoryIds = await categoryIdsQuery.QueryAsync(CategoryIdsSql, parameters);
         var audienceIds = await audienceIdsQuery.QueryAsync(AudienceIdsSql, parameters);
 
-        return mapper.ToModel(product, variants, images, categoryIds, audienceIds);
+        var sourceLinks = await sourceLinksQuery.QueryAsync(SourceLinksSql, parameters);
+
+        return mapper.ToModel(product, variants, images, categoryIds, audienceIds) with { SourceLinks = sourceLinks };
     }
 }

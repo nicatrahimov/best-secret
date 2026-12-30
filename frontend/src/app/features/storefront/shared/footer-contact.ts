@@ -2,7 +2,12 @@ import { Language } from '../../../core/catalog-query';
 import { StoreSettings } from '../../../core/storefront-api';
 
 export function footerContact(settings: StoreSettings, language: Language) {
-  const phone = settings.phoneDisplay?.trim();
+  const display = settings.phoneDisplay?.trim();
+  const digits = display?.replace(/\D/g, '');
+  const phone =
+    digits && /^994\d{9}$/.test(digits)
+      ? digits.replace(/^994(\d{2})(\d{3})(\d{2})(\d{2})$/, '+994 $1 $2 $3 $4')
+      : display;
   const email = settings.email?.trim();
   const addressAz = settings.addressAz?.trim();
   const addressEn = settings.addressEn?.trim();

@@ -4,6 +4,7 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import { isDevMode } from '@angular/core';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -41,7 +42,11 @@ async function secureDocument(response: Response) {
   return new Response(html.replaceAll(nonceMarker, nonce), { status: response.status, headers });
 }
 
-const developmentImages = process.env['DEV_IMAGE_ROOT'];
+const developmentImages =
+  process.env['DEV_IMAGE_ROOT'] ??
+  (isDevMode()
+    ? resolve('../backend/src/BestSecret.Api', process.env['STORAGE__IMAGESPATH'] || 'data/images')
+    : undefined);
 if (developmentImages) {
   const serveImage = express.static(resolve(developmentImages), { index: false, redirect: false });
   app.use('/images', (req, res, next) => {

@@ -12,9 +12,38 @@
       <span class="menu-icon" aria-hidden="true"></span>
       <span class="menu-label">{{ 'catalog.categories' | transloco }}</span>
     </button>
+    @if (editorial()) {
+      <nav class="quick" [attr.aria-label]="'nav.menu' | transloco">
+        <a [routerLink]="catalogPath(language())">{{ 'edit.shop' | transloco }}</a>
+        <a [routerLink]="[]" fragment="contact">{{ 'footer.contact' | transloco }}</a>
+      </nav>
+    }
     <a class="brand" [routerLink]="homePath(language())" aria-label="Best Secret"
       ><span class="rose"></span><span class="wordmark"></span
     ></a>
+    @if (editorial() && contact(); as details) {
+      <button
+        class="advice"
+        type="button"
+        popovertarget="advice-links"
+        [attr.aria-label]="'footer.contact' | transloco"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.4-5A9 9 0 1 1 21 11.5Z" />
+          <path d="M8 10h8m-8 4h5" />
+        </svg>
+      </button>
+      <div id="advice-links" popover="auto">
+        @if (details.phone; as phone) {
+          <a [href]="phone.href">{{ 'edit.call' | transloco }} · {{ phone.label }}</a>
+        }
+        @if (content().settings?.whatsappNumber) {
+          <a [href]="details.whatsapp" target="_blank" rel="noopener noreferrer"
+            >{{ 'footer.whatsapp' | transloco }} ↗</a
+          >
+        }
+      </div>
+    }
     <div class="header-actions">
       <a
         class="header-search"
@@ -55,6 +84,7 @@
   </div>
 </header>
 <app-category-drawer
+  [languagePath]="editorial() ? alternatePath() : null"
   [(open)]="menuOpen"
   [language]="language()"
   [content]="content()"

@@ -6,4 +6,9 @@ public sealed record GlobalConfiguration(
     ApiConfiguration Api,
     JwtConfiguration Jwt,
     AdminConfiguration Admin,
-    StorageConfiguration Storage);
+    StorageConfiguration Storage)
+{
+    public OrdersConfiguration Orders { get; init; } = new(10);
+
+    public TelegramConfiguration Telegram { get; init; } = new(null, null);
+}

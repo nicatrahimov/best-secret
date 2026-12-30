@@ -1,3 +1,4 @@
+@import '@fontsource-variable/noto-sans/wght.css';
 @import '@fontsource-variable/cormorant-garamond/wght.css';
 @import '@fontsource-variable/cormorant-garamond/wght-italic.css';
 @import '@fontsource-variable/jost/wght.css';
@@ -236,4 +237,23 @@ body:has(.drawer[open]) {
   .atelier *::after {
     animation-iteration-count: 1 !important;
   }
+}
+
+.beauty-edit {
+  --paper: #fbf8f3;
+  --ink: #211c18;
+  --muted: #625950;
+  --accent: #775528;
+  --line: #e5ded5;
+  --body: 'Noto Sans Variable', sans-serif;
+  --radius: 8px;
+  --space: clamp(40px, 4.5vw, 64px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 200ms;
+  --reveal: 440ms;
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--body);
+}
+.beauty-edit .container {
+  width: min(1320px, calc(100% - clamp(32px, 9vw, 128px)));
 }

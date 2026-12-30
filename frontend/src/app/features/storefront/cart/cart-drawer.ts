@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  afterRenderEffect,
   computed,
   ElementRef,
   inject,
@@ -38,6 +39,18 @@ export class CartDrawer {
   protected readonly imagePath = imagePath;
   protected readonly maxQuantity = MAX_QUANTITY;
   protected readonly clearing = signal(false);
+  protected readonly phone = signal('');
+  private readonly resultHeading = viewChild<ElementRef<HTMLElement>>('resultHeading');
+
+  constructor() {
+    // The tapped button disappears with the cart, so the result takes the focus.
+    afterRenderEffect(() => this.resultHeading()?.nativeElement.focus());
+  }
+
+  protected order(phoneInput: HTMLInputElement) {
+    this.cart.checkout(this.language(), this.phone());
+    if (this.cart.problem() === 'phone') phoneInput.focus();
+  }
 
   protected onClose() {
     this.clearing.set(false);

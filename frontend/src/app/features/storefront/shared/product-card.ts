@@ -23,6 +23,7 @@ import { cardAction, cardLabel, cardOptions } from './product-card-rules';
 export class ProductCard {
   readonly product = input.required<CatalogProduct>();
   readonly language = input.required<Language>();
+  readonly editorial = input(false);
   readonly currency = input('AZN');
 
   private readonly cart = inject(CartStore);
@@ -38,6 +39,13 @@ export class ProductCard {
   protected readonly cartLimit = signal(false);
 
   protected money(value: number) {
+    if (this.editorial() && this.currency() === 'AZN')
+      return (
+        new Intl.NumberFormat(this.language() === 'az' ? 'de-DE' : 'en-GB', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(value) + ' ₼'
+      );
     return formatCartMoney(value, this.language(), this.currency());
   }
 

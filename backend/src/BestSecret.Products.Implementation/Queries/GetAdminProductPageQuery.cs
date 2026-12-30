@@ -55,6 +55,14 @@ internal sealed class GetAdminProductPageQuery(
                    s.in_stock AS "InStock",
                    ({sqlBuilder.NeedsAttentionExpression}) AS "NeedsAttention",
                    {sqlBuilder.AttentionFieldsProjection},
+                   COALESCE(
+                       (SELECT l.product_url
+                        FROM birmarket_source_links l
+                        JOIN product_variants v ON v.id = l.variant_id
+                        WHERE v.product_id = p.id
+                        ORDER BY l.is_present DESC, ('birmarket:' || l.source_id = p.external_ref) DESC, l.source_id
+                        LIMIT 1),
+                       'https://birmarket.az/product/' || substring(p.external_ref from '^birmarket:([0-9]+)$')) AS "SourceUrl",
                    p.updated_at AS "UpdatedAt"
             {FromSql}{where}
             ORDER BY p.updated_at DESC, p.id

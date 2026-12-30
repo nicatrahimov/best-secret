@@ -14,10 +14,11 @@ public sealed class GetAdminProductQueryTests
     private readonly IBestSecretSingleOrDefaultQuery<AdminProductRow> _product = Substitute.For<IBestSecretSingleOrDefaultQuery<AdminProductRow>>();
     private readonly IBestSecretQuery<ProductVariantRow> _variants = Substitute.For<IBestSecretQuery<ProductVariantRow>>();
     private readonly IBestSecretQuery<ProductImageModel> _images = Substitute.For<IBestSecretQuery<ProductImageModel>>();
+    private readonly IBestSecretQuery<ProductSourceLinkModel> _sourceLinks = Substitute.For<IBestSecretQuery<ProductSourceLinkModel>>();
     private readonly IBestSecretQuery<Guid> _categories = Substitute.For<IBestSecretQuery<Guid>>();
     private readonly IBestSecretQuery<Guid> _audiences = Substitute.For<IBestSecretQuery<Guid>>();
 
-    private GetAdminProductQuery Query => new(_product, _variants, _images, _categories, _audiences, new AdminProductMapper(new PriceCalculator()));
+    private GetAdminProductQuery Query => new(_product, _variants, _images, _categories, _audiences, _sourceLinks, new AdminProductMapper(new PriceCalculator()));
 
     [Fact]
     public async Task Missing_product_skips_children()
@@ -38,11 +39,14 @@ public sealed class GetAdminProductQueryTests
         _audiences.QueryAsync(Arg.Is<string>(s => s.Contains("product_audiences")), Arg.Any<object>()).Returns(ImmutableList.Create(audience));
         _variants.QueryAsync(Arg.Any<string>(), Arg.Any<object>()).Returns(ImmutableList<ProductVariantRow>.Empty);
         _images.QueryAsync(Arg.Any<string>(), Arg.Any<object>()).Returns(ImmutableList.Create(new ProductImageModel(id, "key", null, null, 10, 20)));
+        var link = new ProductSourceLinkModel("https://birmarket.az/product/1-x", "Bestsecret", "100 ml", true);
+        _sourceLinks.QueryAsync(Arg.Any<string>(), Arg.Any<object>()).Returns(ImmutableList.Create(link));
         var result = await Query.QueryAsync(id);
         Assert.NotNull(result);
         Assert.Equal(id, result.Id);
         Assert.Equal(category, Assert.Single(result.CategoryIds));
         Assert.Equal(audience, Assert.Single(result.AudienceIds));
+        Assert.Equal(link, Assert.Single(result.SourceLinks));
         Assert.Equal("key", Assert.Single(result.Images).FileKey);
     }
 }

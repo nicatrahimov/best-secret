@@ -4,6 +4,14 @@ import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { CatalogQuery, Language, collectionPath, hasCatalogFilters } from './catalog-query';
 import { CartLine, CartQuote } from './cart/cart-model';
 
+export interface OrderRequest {
+  clientKey: string;
+  lines: CartLine[];
+  phone: string | null;
+  language: Language;
+  expectedTotal: number;
+}
+
 export interface LocalizedName {
   nameAz: string;
   nameEn: string;
@@ -237,6 +245,18 @@ export class StorefrontApi {
       .pipe(catchError(() => of(null)));
   }
 
+  /** Returns the order number, 'conflict' when the cart must be checked again, or null when it was not saved. */
+  createOrder(order: OrderRequest): Observable<number | 'conflict' | null> {
+    return this.http
+      .post<{ number: number }>(this.url('orders'), order, { timeout: 10000, transferCache: false })
+      .pipe(
+        map(({ number }) => number),
+        catchError((error: HttpErrorResponse) =>
+          of<'conflict' | null>(error.status === 409 ? 'conflict' : null),
+        ),
+      );
+  }
+
   private related(product: ProductDetails, language: Language): Observable<CatalogProduct[]> {
     const category = product.categories[0];
     if (!category) return of([]);
@@ -250,14 +270,13 @@ export class StorefrontApi {
   }
 
   private shelves(language: Language) {
-    const types: Shelf[] = ['featured', 'onSale', 'bestSeller', 'isNew'];
+    const types: Shelf[] = ['bestSeller', 'featured'];
     return forkJoin(
       types.map((type) =>
         this.get<CatalogPage>('products', {
           [type]: 'true',
           lang: language,
           pageSize: 4,
-          ...(type === 'onSale' ? { sort: 'discount' } : {}),
         }).pipe(map((page) => ({ type, items: page?.items ?? [] }))),
       ),
     ).pipe(map((shelves) => shelves.filter((shelf) => shelf.items.length)));

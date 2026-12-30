@@ -35,49 +35,6 @@
 .collection-search {
   max-width: 740px;
 }
-.discovery-section {
-  margin-block: 28px;
-}
-.discovery-section h2 {
-  font: 600 clamp(1.7rem, 3vw, 2.4rem)/1.1 var(--display);
-  margin-bottom: 12px;
-}
-.audience-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-  gap: 8px;
-}
-.audience-card {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  min-height: 60px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  overflow: hidden;
-}
-.audience-card img {
-  flex: none;
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-}
-.audience-card > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  flex: 1;
-  min-width: 0;
-  padding: 10px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.audience-card:hover {
-  border-color: var(--gold);
-}
 @media (max-width: 640px) {
   .collection-heading {
     padding-block: 14px;
@@ -93,20 +50,5 @@
   }
   .collection-art {
     grid-row: 1;
-  }
-  .audience-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .audience-card {
-    flex-direction: column;
-    min-height: 48px;
-  }
-  .audience-card img {
-    width: 100%;
-    height: 74px;
-  }
-  .audience-card > span {
-    width: 100%;
-    font-size: 0.85rem;
   }
 }

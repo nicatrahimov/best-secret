@@ -22,6 +22,13 @@
 
     <nav class="drawer-body" [attr.aria-label]="'nav.menu' | transloco">
       <ul class="pages">
+        @if (languagePath(); as path) {
+          <li>
+            <a [routerLink]="path" [attr.lang]="language() === 'az' ? 'en' : 'az'">{{
+              language() === 'az' ? 'English' : 'Azərbaycanca'
+            }}</a>
+          </li>
+        }
         @for (page of pages(); track page.label) {
           <li>
             <a

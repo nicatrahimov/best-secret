@@ -1,0 +1,82 @@
+<div class="admin-page-heading">
+  <h1>{{ 'admin.orders.title' | transloco }}</h1>
+</div>
+<form class="admin-card admin-filters" [formGroup]="form" (ngSubmit)="search()">
+  <label>
+    {{ 'admin.orders.search' | transloco }}
+    <input type="search" formControlName="search" maxlength="40" />
+  </label>
+  <label>
+    <span id="order-status-label">{{ 'admin.status' | transloco }}</span>
+    <select formControlName="status" aria-labelledby="order-status-label">
+      <option value="">{{ 'admin.orders.all' | transloco }}</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ 'admin.orders.statuses.' + status | transloco }}</option>
+      }
+    </select>
+  </label>
+  <button class="admin-button admin-button--primary" type="submit">
+    {{ 'admin.apply' | transloco }}
+  </button>
+</form>
+<app-admin-load-state
+  [loading]="orders.isLoading() && !orders.hasValue()"
+  [failed]="!!orders.error()"
+  (retry)="orders.reload()"
+/>
+@if (orders.hasValue()) {
+  @let pageData = orders.value();
+  <p class="admin-count" aria-live="polite">
+    {{ 'admin.orders.count' | transloco: { count: pageData.totalCount } }}
+  </p>
+  <ul class="admin-management-list">
+    @for (order of pageData.items; track order.id) {
+      <li class="admin-card admin-management-row">
+        <div>
+          <a class="admin-order-link" [routerLink]="['/admin/orders', order.id]"
+            >№{{ order.number }}</a
+          >
+          <span class="admin-chip admin-order-status" [attr.data-status]="order.status">{{
+            'admin.orders.statuses.' + order.status | transloco
+          }}</span>
+          @if (order.alertFailed) {
+            <span class="admin-chip admin-danger">{{
+              'admin.orders.telegramFailed' | transloco
+            }}</span>
+          }
+          <p>
+            {{ format.date(order.createdAt) }} ·
+            {{ order.phone ? format.phone(order.phone) : ('admin.orders.noPhone' | transloco) }}
+          </p>
+        </div>
+        <div class="admin-order-sum">
+          <strong>{{ format.money(order.total, order.currencyCode) }}</strong>
+          <p>{{ 'admin.orders.items' | transloco: { count: order.itemCount } }}</p>
+        </div>
+      </li>
+    } @empty {
+      <li class="admin-card">{{ 'admin.orders.empty' | transloco }}</li>
+    }
+  </ul>
+  @if (pageCount() > 1) {
+    <nav class="admin-pagination" [attr.aria-label]="'admin.pagination' | transloco">
+      <button
+        class="admin-button"
+        type="button"
+        [disabled]="pageData.page <= 1"
+        (click)="page(pageData.page - 1)"
+      >
+        {{ 'admin.previous' | transloco }}
+      </button>
+      <span>{{ 'admin.page' | transloco: { page: pageData.page, total: pageCount() } }}</span>
+      <button
+        class="admin-button"
+        type="button"
+        [disabled]="pageData.page >= pageCount()"
+        (click)="page(pageData.page + 1)"
+      >
+        {{ 'admin.next' | transloco }}
+      </button>
+    </nav>
+  }
+}

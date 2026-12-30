@@ -148,3 +148,26 @@ legend {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.editor-sources {
+  padding: 0.55rem 0.65rem;
+  margin-bottom: 0.45rem;
+}
+.editor-sources ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.editor-sources li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  font-size: 0.87rem;
+}
+.editor-sources a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

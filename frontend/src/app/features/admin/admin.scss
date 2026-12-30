@@ -366,6 +366,61 @@
     padding: 0.1rem 0.35rem;
     background: #f6ebd5;
   }
+  .admin-badge {
+    display: inline-block;
+    min-width: 1.15rem;
+    margin-inline-start: 0.35rem;
+    padding: 0.05rem 0.3rem;
+    border-radius: 1rem;
+    background: #a43f2c;
+    color: white;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .admin-order-link {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .admin-order-link + .admin-chip,
+  .admin-chip + .admin-chip,
+  .admin-order-card .admin-button {
+    margin-inline-start: 0.4rem;
+  }
+  .admin-management-actions .admin-button {
+    margin-inline-start: 0;
+  }
+  .admin-order-status[data-status='new'] {
+    background: #a43f2c;
+    color: white;
+  }
+  .admin-order-status[data-status='delivered'] {
+    background: #dfeadb;
+  }
+  .admin-order-status[data-status='cancelled'] {
+    background: #e7e3dc;
+  }
+  .admin-order-sum {
+    text-align: end;
+  }
+  .admin-order-sum p,
+  .admin-order-link ~ p,
+  .admin-order-card p {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+  }
+  .admin-order-heading {
+    justify-content: flex-start;
+    margin-top: 0.6rem;
+  }
+  .admin-order-card {
+    padding: 0.55rem 0.65rem;
+    margin-block: 0.4rem;
+    h2 {
+      margin-bottom: 0.35rem;
+    }
+  }
   .admin-pagination {
     justify-content: center;
     margin-top: 1rem;

@@ -223,6 +223,11 @@
               <del>{{ item.price | currency: 'AZN' : 'code' : '1.0-2' }}</del>
             }
             <span>{{ 'admin.variantCount' | transloco: { count: item.variantCount } }}</span>
+            @if (item.sourceUrl; as url) {
+              <a class="admin-source-link" [href]="url" target="_blank" rel="noopener noreferrer"
+                >BirMarket <span aria-hidden="true">↗</span></a
+              >
+            }
             @if (!item.inStock) {
               <span class="admin-chip">{{ 'admin.outOfStock' | transloco }}</span>
             }

@@ -35,7 +35,7 @@ export class AdminLanguage {
     }
   }
 
-  name(item: AdminNamedItem) {
+  name(item: Pick<AdminNamedItem, 'nameAz' | 'nameEn'>) {
     return this.active() === 'en' ? item.nameEn || item.nameAz : item.nameAz || item.nameEn;
   }
 }

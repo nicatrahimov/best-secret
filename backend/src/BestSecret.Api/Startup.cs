@@ -9,7 +9,9 @@ using BestSecret.Api.HostedServices;
 using BestSecret.Api.Infrastructure.Auth;
 using BestSecret.Api.Features.Import.BirMarket;
 using BestSecret.Api.Features.Admin.Notifications;
+using BestSecret.Api.Features.Orders;
 using BestSecret.Logging.Implementation;
+using BestSecret.Orders.Implementation;
 using BestSecret.Products.Implementation;
 using BestSecret.Settings.Implementation;
 using BestSecret.Sql.Implementation;
@@ -53,11 +55,13 @@ public sealed class Startup(IConfiguration configuration)
             .AddBestSecretCategories()
             .AddBestSecretProducts()
             .AddBestSecretSettings()
+            .AddBestSecretOrders()
             .AddBestSecretStorage()
             .AddCatalogImportServices()
             .AddBirMarketScraper()
             .AddBirMarketSync()
             .AddAdminNotifications()
+            .AddOrders()
             .AddScalarService();
     }
 

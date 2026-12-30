@@ -1,11 +1,15 @@
-<article class="product-card" [class.product-card--unavailable]="!product().inStock">
+<article
+  [class.edit-card]="editorial()"
+  class="product-card"
+  [class.product-card--unavailable]="!product().inStock"
+>
   <div class="media">
     @if (product().imageKey; as key) {
       <img [src]="imagePath(key)" alt="" loading="lazy" decoding="async" />
     } @else {
       <span class="placeholder" aria-hidden="true">{{ product().brand.slice(0, 1) }}</span>
     }
-    @if (label(); as label) {
+    @if ((!editorial() || !product().inStock) && label(); as label) {
       <span class="label">{{
         (label === 'unavailable' ? 'catalog.unavailable' : 'card.' + label) | transloco
       }}</span>
@@ -13,7 +17,7 @@
     @if (variant().discountPercent > 0) {
       <span class="discount">−{{ variant().discountPercent }}%</span>
     }
-    @if (action(); as action) {
+    @if (!editorial() && action(); as action) {
       @if (action === 'add') {
         <button
           type="button"
@@ -58,6 +62,30 @@
       <del>{{ money(variant().price) }}</del>
     }
   </p>
+
+  @if (editorial()) {
+    @if (action() === 'add' && product().variantCount === 1) {
+      <button
+        class="purchase"
+        type="button"
+        (click)="addToCart()"
+        [attr.aria-label]="('edit.add' | transloco) + ': ' + name()"
+      >
+        {{ 'edit.add' | transloco }}
+      </button>
+    } @else if (action()) {
+      <a
+        class="purchase"
+        [routerLink]="path()"
+        [attr.aria-label]="('edit.choose' | transloco) + ': ' + name()"
+        >{{ 'edit.choose' | transloco }}</a
+      >
+    } @else {
+      <button class="purchase" disabled type="button">
+        {{ 'catalog.unavailable' | transloco }}
+      </button>
+    }
+  }
   @if (cartLimit()) {
     <p class="limit" role="alert">{{ 'cart.limit' | transloco }}</p>
   }

@@ -17,9 +17,17 @@ import { AdminApi } from './admin-api';
 import { AdminLanguage } from './admin-language';
 import { adminSections } from './admin-sections';
 import { AdminNotificationCenter } from './admin-notification-center';
+import { AdminNewOrdersBadge } from './admin-new-orders';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe, AdminNotificationCenter],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    TranslocoPipe,
+    AdminNotificationCenter,
+    AdminNewOrdersBadge,
+  ],
   templateUrl: './admin-shell.html',
   styleUrl: './admin.scss',
   encapsulation: ViewEncapsulation.None,

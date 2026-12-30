@@ -9,6 +9,8 @@ chmod 600 .env
 
 Set `DOMAIN`, `SITE__BASEURL`, `POSTGRES_PASSWORD`, `JWT__SIGNINGKEY`, `ADMIN__USERNAME` and `ADMIN__PASSWORD` in `.env`. Use a random hex value for the PostgreSQL password. A JWT key from `openssl rand -hex 32` meets the API's minimum length. The initial admin settings apply when the admin table is empty. If you override the connection string, point it at the same PostgreSQL service the backup container uses.
 
+To receive new orders in Telegram, create a bot with @BotFather, add it to the staff group and set `TG__BOT__API__TOKEN` and `TG__CHAT__ID` (a group id starts with `-`). Leave either one blank to turn this off; orders are still saved and shown in the admin panel. Messages contain phone numbers, so only staff should be in the group.
+
 ```sh
 docker compose config --quiet
 docker compose up -d --build --wait

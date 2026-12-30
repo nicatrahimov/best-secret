@@ -35,6 +35,7 @@ import {
 } from '../../../core/storefront-api';
 import { formatCartMoney } from '../../../core/cart/whatsapp-order';
 import { homeAlternates, StorefrontSeo } from '../../../core/storefront-seo';
+import { footerContact } from '../shared/footer-contact';
 import { ProductCard } from '../shared/product-card';
 import { StoreFooter } from '../shared/store-footer';
 import { StoreHeader } from '../shared/store-header';
@@ -157,22 +158,27 @@ export class Storefront {
     );
   });
 
-  protected readonly slideCount = computed(() => this.content().banners?.length ?? 0);
-  protected readonly slideIndex = linkedSignal({
-    source: this.slideCount,
-    computation: (): number => 0,
-  });
-  protected readonly banner = computed(() => this.content().banners?.[this.slideIndex()]);
-  protected readonly brands = computed(() =>
-    [
-      ...new Set(
-        this.content()
-          .products?.items.map((item) => item.brand)
-          .filter(Boolean),
-      ),
-    ].slice(0, 3),
+  protected readonly banner = computed(() => this.content().banners?.[0]);
+  protected readonly selection = computed(() =>
+    this.content().shelves.find((group) => group.items.length >= 4),
   );
-  protected swipeStart = 0;
+  protected readonly picks = computed(
+    () => this.selection()?.items ?? this.content().products?.items.slice(0, 4),
+  );
+  protected readonly contact = computed(() => {
+    const settings = this.content().settings;
+    return settings ? footerContact(settings, this.language()) : null;
+  });
+  protected readonly tiles = computed(() => {
+    const order = ['perfumes', 'makeup', 'skincare', 'hair-care'];
+    return (this.content().categories ?? [])
+      .map((category) => {
+        const index = order.indexOf(category.slugEn);
+        return { category, index: index < 0 ? order.length : index };
+      })
+      .sort((a, b) => a.index - b.index)
+      .slice(0, 4);
+  });
   protected readonly categoryGroup = computed(() => {
     const matches = (category: Category) =>
       localizedSlug(category, this.language()) === this.query().category;
@@ -250,27 +256,8 @@ export class Storefront {
     return formatCartMoney(value, this.language(), this.currency());
   }
 
-  protected turn(step: number) {
-    if (this.slideCount() < 2) return;
-    this.slideIndex.update((i) => (i + step + this.slideCount()) % this.slideCount());
-  }
-  protected swipe(event: TouchEvent) {
-    const dx = event.changedTouches[0].clientX - this.swipeStart;
-    if (Math.abs(dx) > 50 && this.slideCount() > 1) this.turn(dx < 0 ? 1 : -1);
-  }
-  protected chooseCategory(category: Category) {
-    const slug =
-      this.categoryGroup()?.id === category.id ? '' : localizedSlug(category, this.language());
-    void this.navigate({ category: slug, page: 1 }).then(() => this.showResults());
-  }
-  protected findBrand(brand: string) {
-    this.searchTerm.set(brand);
-    void this.navigate({ term: brand, page: 1 }).then(() => this.showResults());
-  }
   private showResults() {
-    const results = this.document.getElementById(
-      this.query().category && !this.catalogOnly() ? 'categories' : 'results',
-    );
+    const results = this.document.getElementById('results');
     results?.focus({ preventScroll: true });
     results?.scrollIntoView();
   }
@@ -359,7 +346,7 @@ export class Storefront {
   protected navigate(patch: Partial<CatalogQuery>) {
     this.closeSuggestions();
     const query = { ...this.query(), ...patch };
-    return this.router.navigate([], {
+    return this.router.navigate(this.discovery() ? [catalogPath(this.language())] : [], {
       relativeTo: this.route,
       queryParams: writeCatalogQuery(query, this.language()),
       preserveFragment: true,

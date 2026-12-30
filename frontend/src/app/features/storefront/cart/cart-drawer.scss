@@ -143,6 +143,7 @@ a.line-name:hover {
 }
 .cart-text {
   display: inline-flex;
+  gap: 4px;
   align-items: center;
   padding: 0;
   min-height: 38px;
@@ -203,8 +204,50 @@ a.line-name:hover {
 .total dt {
   font: 600 1.65rem/1 var(--display);
 }
-.checkout-note {
+.order-form {
+  margin-bottom: 7px;
+}
+.order-form label {
+  font-size: 0.88rem;
+}
+.order-form input {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 4px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffcf5;
+  font-size: 1rem;
+}
+.order-form input[aria-invalid] {
+  border-color: #8c2f2f;
+}
+.order-result {
+  display: grid;
+  gap: 12px;
+  min-height: 100%;
+  place-content: center;
+  justify-items: center;
+  padding: 24px 0;
   text-align: center;
+}
+.order-result h3 {
+  margin: 0;
+  font: 500 clamp(1.9rem, 7vw, 2.3rem)/1.05 var(--display);
+  letter-spacing: -0.035em;
+  outline: none;
+}
+.order-result p {
+  max-width: 34ch;
+  margin: 0;
+}
+.order-result .order-number {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.order-result .rose-mark {
+  width: 56px;
 }
 .cart-emblem {
   position: relative;

@@ -24,6 +24,29 @@
   </button>
 } @else if (model.hasValue()) {
   @let data = model.value();
+  @if (data.product?.sourceLinks; as links) {
+    @if (links.length) {
+      <section class="admin-card editor-sources" aria-labelledby="product-sources">
+        <h2 id="product-sources">{{ 'admin.editor.sources' | transloco }}</h2>
+        <ul>
+          @for (link of links; track $index) {
+            <li>
+              <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.url }}</a>
+              @if (link.variant) {
+                <span>{{ link.variant }}</span>
+              }
+              @if (link.stores) {
+                <span>{{ link.stores }}</span>
+              }
+              @if (!link.isPresent) {
+                <span class="admin-chip">{{ 'admin.editor.sourceMissing' | transloco }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
   <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <fieldset class="editor-sections" [disabled]="saving() || requiresRefresh()">
       <section class="admin-card editor-section" aria-labelledby="product-basics">

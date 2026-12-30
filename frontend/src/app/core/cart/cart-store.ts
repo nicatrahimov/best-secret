@@ -1,5 +1,13 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { afterNextRender, computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import {
+  afterNextRender,
+  computed,
+  DestroyRef,
+  inject,
+  Injectable,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, forkJoin, map, of, Subject, switchMap, timer } from 'rxjs';
 import { Language } from '../catalog-query';
@@ -17,11 +25,19 @@ import {
   MAX_QUANTITY,
   readStoredCart,
 } from './cart-model';
+import { ORDER_STORAGE_KEY, orderKey } from './order-key';
+import { normalizePhone } from './phone';
 import { whatsappOrderUrl } from './whatsapp-order';
 
 interface CartRequest {
   lines: CartLine[];
-  language?: Language;
+  order?: { language: Language; phone: string | null; retried?: boolean };
+}
+
+export interface PlacedOrder {
+  number: number;
+  hasPhone: boolean;
+  whatsappUrl: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -37,8 +53,10 @@ export class CartStore {
   private readonly shownChanges = signal<CartChange[]>([]);
   private readonly drawerVisible = signal(false);
   private readonly pending = signal(false);
-  private readonly issue = signal<'validation' | 'settings' | null>(null);
-  private readonly handoff = signal(false);
+  private readonly issue = signal<'validation' | 'phone' | 'order' | null>(null);
+  private readonly placedOrder = signal<PlacedOrder | null>(null);
+  private readonly fallback = signal<string | null>(null);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly storeCurrency = signal('AZN');
   private loaded = false;
 
@@ -48,7 +66,9 @@ export class CartStore {
   readonly open = this.drawerVisible.asReadonly();
   readonly busy = this.pending.asReadonly();
   readonly problem = this.issue.asReadonly();
-  readonly whatsAppOpened = this.handoff.asReadonly();
+  readonly placed = this.placedOrder.asReadonly();
+  /** A message without an order number, for when the order could not be saved. */
+  readonly fallbackUrl = this.fallback.asReadonly();
   readonly currency = this.storeCurrency.asReadonly();
   readonly count = computed(() => this.lines().reduce((sum, line) => sum + line.quantity, 0));
   readonly canOrder = computed(
@@ -70,11 +90,11 @@ export class CartStore {
       .pipe(
         switchMap((request) =>
           request
-            ? timer(request.language ? 0 : 120).pipe(
+            ? timer(request.order ? 0 : 120).pipe(
                 switchMap(() =>
                   forkJoin({
                     quote: this.api.validateCart(request.lines),
-                    settings: request.language ? this.api.settings() : of(null),
+                    settings: request.order ? this.api.settings() : of(null),
                   }),
                 ),
                 map((result) => ({ request, ...result })),
@@ -131,6 +151,7 @@ export class CartStore {
 
   close() {
     this.drawerVisible.set(false);
+    this.placedOrder.set(null);
     this.cancel();
   }
 
@@ -138,16 +159,27 @@ export class CartStore {
     this.request();
   }
 
-  checkout(language: Language) {
-    if (this.canOrder()) this.request(language);
+  checkout(language: Language, phoneText: string) {
+    if (!this.canOrder()) return;
+    const phone = phoneText.trim() ? normalizePhone(phoneText) : null;
+    if (phoneText.trim() && !phone) {
+      this.issue.set('phone');
+      return;
+    }
+    this.request({ language, phone });
   }
 
-  private request(language?: Language) {
+  backToCart() {
+    this.placedOrder.set(null);
+    this.refresh();
+  }
+
+  private request(order?: CartRequest['order']) {
     if (!this.browser || !this.lines().length) return;
     this.pending.set(true);
     this.issue.set(null);
-    this.handoff.set(false);
-    this.requests.next({ lines: this.lines(), language });
+    this.fallback.set(null);
+    this.requests.next({ lines: this.lines(), order });
   }
 
   private accept(request: CartRequest, quote: CartQuote | null, settings: StoreSettings | null) {
@@ -186,48 +218,79 @@ export class CartStore {
     }
 
     if (settings) this.storeCurrency.set(settings.currencyCode);
-    if (!request.language || changes.length || !this.canOrder()) return;
+    if (!request.order || changes.length || !this.canOrder()) return;
+    this.shownChanges.set([]);
+    this.submit(request, request.order, quote, settings);
+  }
 
-    const url =
+  /** Runs on its own, so closing the drawer does not lose an order that is already on its way. */
+  private submit(
+    request: CartRequest,
+    order: NonNullable<CartRequest['order']>,
+    quote: CartQuote,
+    settings: StoreSettings | null,
+  ) {
+    const storage = this.storage();
+    const id = orderKey(
+      storage?.getItem(ORDER_STORAGE_KEY) ?? null,
+      request.lines,
+      quote.total,
+      Date.now(),
+      () => crypto.randomUUID(),
+    );
+    this.store(ORDER_STORAGE_KEY, JSON.stringify(id));
+    const url = (number: number | null) =>
       settings &&
       whatsappOrderUrl(
         quote,
         settings.whatsappNumber,
-        request.language,
+        order.language,
         this.siteOrigin,
         settings.currencyCode,
+        number,
       );
-    if (!url) {
-      this.issue.set('settings');
-      return;
-    }
-    this.shownChanges.set([]);
-    this.openWhatsApp(url);
-  }
-
-  private openWhatsApp(url: string) {
-    const window = this.document.defaultView;
-    if (!window) return;
-    this.handoff.set(true);
-    const tab = window.open('about:blank', '_blank');
-    if (tab) {
-      tab.opener = null;
-      tab.location.replace(url);
-    } else {
-      window.location.assign(url);
-    }
+    this.pending.set(true);
+    this.api
+      .createOrder({
+        clientKey: id.key,
+        lines: request.lines,
+        phone: order.phone,
+        language: order.language,
+        expectedTotal: quote.total,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        const unchanged = this.lines() === request.lines;
+        if (unchanged) this.pending.set(false);
+        if (result === 'conflict') {
+          this.store(ORDER_STORAGE_KEY, null);
+          if (unchanged && !order.retried) {
+            this.request({ ...order, retried: true });
+            return;
+          }
+        }
+        if (typeof result !== 'number') {
+          if (!unchanged) return;
+          this.issue.set('order');
+          this.fallback.set(url(null));
+          return;
+        }
+        if (order.phone) {
+          this.store(ORDER_STORAGE_KEY, null);
+          if (unchanged) this.save([]);
+        }
+        this.placedOrder.set({
+          number: result,
+          hasPhone: order.phone !== null,
+          whatsappUrl: url(result),
+        });
+      });
   }
 
   private load() {
     if (!this.browser || this.loaded) return;
     this.loaded = true;
-    try {
-      this.storedLines.set(
-        readStoredCart(this.document.defaultView?.localStorage.getItem(CART_STORAGE_KEY) ?? null),
-      );
-    } catch {
-      // Storage can be unavailable in private or restricted browser sessions.
-    }
+    this.storedLines.set(readStoredCart(this.storage()?.getItem(CART_STORAGE_KEY) ?? null));
   }
 
   private save(lines: CartLine[]) {
@@ -235,20 +298,33 @@ export class CartStore {
     this.storedLines.set(lines);
     this.checkedQuote.set(null);
     this.issue.set(null);
-    this.handoff.set(false);
+    this.fallback.set(null);
+    this.placedOrder.set(null);
     const ids = new Set(lines.map((line) => line.variantId));
     this.shownChanges.update((changes) => changes.filter((change) => ids.has(change.variantId)));
     for (const id of this.offers.keys()) {
       if (!ids.has(id)) this.offers.delete(id);
     }
-    if (this.browser) {
-      try {
-        this.document.defaultView?.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(lines));
-      } catch {
-        // The in-memory cart remains usable if persistence is blocked.
-      }
-    }
+    this.store(CART_STORAGE_KEY, JSON.stringify(lines));
     if (this.open()) this.refresh();
+  }
+
+  private storage() {
+    try {
+      return this.browser ? (this.document.defaultView?.localStorage ?? null) : null;
+    } catch {
+      // Storage can be unavailable in private or restricted browser sessions.
+      return null;
+    }
+  }
+
+  private store(key: string, value: string | null) {
+    try {
+      if (value === null) this.storage()?.removeItem(key);
+      else this.storage()?.setItem(key, value);
+    } catch {
+      // The in-memory cart remains usable if persistence is blocked.
+    }
   }
 
   private cancel() {

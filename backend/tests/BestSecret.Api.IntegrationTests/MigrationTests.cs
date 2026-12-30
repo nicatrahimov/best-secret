@@ -34,7 +34,7 @@ public sealed class MigrationTests(BestSecretApiFactory factory) : IClassFixture
 
         Assert.Equal(
         [
-            "admin_notification_reads", "admin_notifications", "admin_users", "audiences", "banners", "birmarket_failed_imports", "birmarket_source_links", "birmarket_stores", "birmarket_sync_warnings", "categories", "product_audiences", "product_categories",
+            "admin_notification_reads", "admin_notifications", "admin_users", "audiences", "banners", "birmarket_failed_imports", "birmarket_source_links", "birmarket_stores", "birmarket_sync_warnings", "categories", "order_lines", "orders", "product_audiences", "product_categories",
             "product_images", "product_variants", "products", "schemaversions", "store_settings"
         ], tables);
     }

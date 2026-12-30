@@ -1,5 +1,55 @@
 {
+  "edit": {
+    "opening": "Gözəllik sizin",
+    "accent": "seçiminizlə başlayır.",
+    "browse": "Məhsullara bax",
+    "shop": "Məhsullar",
+    "add": "Səbətə at",
+    "choose": "Variant seç",
+    "story": "Best Secret haqqında",
+    "intro": "Best Secret-də ətir, makiyaj və gündəlik qulluq məhsullarını bir araya gətiririk. Seçim etməkdə çətinlik çəkirsinizsə, bizə yazın.",
+    "help": "Sizə necə kömək edə bilərik?",
+    "order": "Sifarişi necə verə bilərəm?",
+    "process": "Məhsulu səbətə atın, səbəti açın və «Sifariş et» düyməsini basın. Qeydiyyata ehtiyac yoxdur.",
+    "availability": "Məhsulun stokda olub-olmadığını necə öyrənə bilərəm?",
+    "stock": "Məhsul səhifəsində stok vəziyyətinə baxın. Sifariş zamanı qiymət və stok yenidən yoxlanılır.",
+    "advice": "Seçim üçün məsləhət ala bilərəmmi?",
+    "write": "Axtardığınız məhsul və ya hədiyyə barədə bizə WhatsApp-da yazın.",
+    "call": "Zəng et",
+    "trust": "Rahat alış-veriş",
+    "guest": "Qeydiyyatsız sifariş",
+    "check": "Qiymət və stokun yoxlanılması",
+    "whatsapp": "WhatsApp vasitəsilə sifariş"
+  },
   "admin": {
+    "orders": {
+      "title": "Sifarişlər",
+      "newCount": "{{count}} yeni sifariş",
+      "search": "Nömrə və ya telefon üzrə axtar",
+      "all": "Bütün sifarişlər",
+      "count": "{{count}} sifariş",
+      "items": "{{count}} ədəd",
+      "empty": "Sifariş tapılmadı.",
+      "noPhone": "Telefon nömrəsi yoxdur",
+      "back": "Sifarişlərə qayıt",
+      "number": "Sifariş №{{number}}",
+      "call": "Zəng et",
+      "language": {
+        "az": "Azərbaycan dilində",
+        "en": "İngilis dilində"
+      },
+      "telegramSent": "Telegram-a göndərilib",
+      "telegramFailed": "Telegram-a göndərilmədi",
+      "telegramWaiting": "Telegram-a hələ göndərilməyib",
+      "total": "Cəmi",
+      "savings": "Qənaət: {{amount}}",
+      "statuses": {
+        "new": "Yeni",
+        "confirmed": "Təsdiqləndi",
+        "delivered": "Çatdırıldı",
+        "cancelled": "Ləğv edildi"
+      }
+    },
     "notifications": {
       "title": "Bildirişlər",
       "unread": "{{count}} yeni bildiriş",
@@ -148,6 +198,8 @@
     },
     "editor": {
       "title": "Məhsul redaktoru",
+      "sources": "BirMarket linkləri",
+      "sourceMissing": "Hazırda mağazalarımızda yoxdur",
       "add": "Məhsul əlavə et",
       "edit": "Redaktə et",
       "editTitle": "Məhsulu redaktə et",
@@ -305,13 +357,8 @@
     "audiences": "Kimin üçün"
   },
   "hero": {
-    "opening": "Sizin ətriniz,",
-    "accent": "sizin imzanız.",
     "brands": "Brendlər",
     "selection": "Günün seçimi",
-    "browse": "Kataloqa bax",
-    "previous": "Əvvəlki şəkil",
-    "next": "Növbəti şəkil",
     "all": "Hamısına bax",
     "more": "Bütün kateqoriyaları göstər",
     "less": "Daha az kateqoriya göstər"
@@ -394,7 +441,6 @@
     "productDescription": "Best Secret-də {{brand}} markasının {{name}} məhsulunu kəşf edin."
   },
   "collection": {
-    "audiences": "Kim üçün seçirsiniz?",
     "categories": "Kateqoriyaya görə seçin"
   },
   "card": {
@@ -406,10 +452,7 @@
     "option": "Seçim et"
   },
   "shelf": {
-    "featured": "Seçilmiş məhsullar",
-    "onSale": "Xüsusi təkliflər",
-    "bestSeller": "Ən çox satılanlar",
-    "isNew": "Yeni gələnlər"
+    "bestSeller": "Ən çox satılanlar"
   },
   "cart": {
     "title": "Səbət",
@@ -424,10 +467,20 @@
     "subtotal": "Ara cəm",
     "savings": "Qənaətiniz",
     "total": "Cəmi",
-    "order": "WhatsApp ilə sifariş et",
-    "confirmOrder": "Yenilə və WhatsApp ilə sifariş et",
-    "note": "Sifarişi tamamlamaq üçün WhatsApp-da Göndər düyməsini basın.",
-    "opened": "WhatsApp açıldı. Sifarişi göndərmək üçün Göndər düyməsini basın.",
+    "order": "Sifariş et",
+    "confirmOrder": "Dəyişikliklərlə sifariş et",
+    "phone": "Telefon nömrəsi (istəyə bağlı)",
+    "phoneNote": "Nömrəniz yalnız sifarişlə bağlı əlaqə üçün istifadə olunur.",
+    "phoneInvalid": "Nömrəni düzgün daxil edin və ya sahəni boş saxlayın.",
+    "accepted": "Sifarişiniz qəbul edildi",
+    "acceptedText": "Sifarişi təsdiqləmək üçün əməkdaşımız tezliklə sizinlə əlaqə saxlayacaq.",
+    "confirmTitle": "Sifarişinizi təsdiqləyin",
+    "confirmText": "Sifarişinizin təsdiqlənməsi üçün, zəhmət olmasa, WhatsApp-a keçid edin və hazır mesajı göndərin.",
+    "orderNumber": "Sifariş №{{number}}",
+    "openWhatsApp": "WhatsApp-a keçid et",
+    "write": "WhatsApp-da yazın",
+    "back": "Səbətə qayıt",
+    "orderFailed": "Sifarişi qeydə almaq mümkün olmadı. Zəhmət olmasa, WhatsApp-a keçid edin və hazır mesajı göndərin.",
     "remove": "Sil: {{name}}",
     "quantity": "Say",
     "quantityFor": "Məhsul sayı: {{name}}",
@@ -438,7 +491,7 @@
     "priceChanged": "Yeni qiymət: {{price}}",
     "review": "Dəyişiklikləri nəzərdən keçirin və sifarişi yenidən təsdiqləyin.",
     "validationFailed": "Qiyməti və stoku yoxlamaq mümkün olmadı.",
-    "settingsFailed": "WhatsApp sifarişinə keçmək mümkün olmadı.",
+    "settingsFailed": "WhatsApp keçidi hazırlanmadı. Səbətə qayıdıb yenidən cəhd edin.",
     "unknown": "Məhsul",
     "noneAvailable": "Sifariş üçün stokda məhsul yoxdur.",
     "checkAgain": "Stoku yenidən yoxla",

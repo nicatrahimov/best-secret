@@ -24,6 +24,21 @@ public sealed class BirMarketParserTests
         Assert.Null(result.Listings[1].SalePrice);
     }
 
+    [Theory]
+    [InlineData("<span>0-0-12</span><span>200.00 ₼</span><s>250.00 ₼</s>", 250, 200.0)]
+    [InlineData("<span>0-0-12</span><span>190.00 ₼</span>", 190, null)]
+    [InlineData("0-0-12 190.00 ₼", 190, null)]
+    [InlineData("<span>12</span><span>190.00</span> <i>₼</i>", 190, null)]
+    [InlineData("<span>0-0-12</span><span>1 200.50 ₼</span>", 1200.50, null)]
+    [InlineData("<span>12&nbsp;200 ₼</span>", 12200, null)]
+    public void Installment_badge_is_not_read_as_part_of_the_price(string body, double price, double? salePrice)
+    {
+        var listing = Assert.Single(_parser.ParseCatalog($"""<a href="/product/123-test">{body}</a>""", _merchant).Listings);
+
+        Assert.Equal((decimal)price, listing.Price);
+        Assert.Equal((decimal?)salePrice, listing.SalePrice);
+    }
+
     [Fact]
     public void Product_uses_structured_metadata_without_using_other_seller_prices()
     {
@@ -37,6 +52,18 @@ public sealed class BirMarketParserTests
         Assert.Equal("Lattafa", details.Brand);
         Assert.Equal("Sweet fragrance", details.Description);
         Assert.Equal(2, details.Images.Count);
+    }
+
+    [Fact]
+    public void Open_graph_thumbnail_of_a_structured_image_is_not_added()
+    {
+        var details = _parser.ParseProduct("""
+            <h1>Fixture</h1>
+            <script type="application/ld+json">{"@type":"Product","brand":"Brand","image":["https://strgimgr.umico.az/img/product/1680/a.jpeg","https://strgimgr.umico.az/img/product/1680/b.jpeg"]}</script>
+            <meta property="og:image" content="https://strgimgr.umico.az/img/product/280/a.jpeg">
+            """, new Uri("https://birmarket.az/product/123-test"));
+
+        Assert.Equal(["https://strgimgr.umico.az/img/product/1680/a.jpeg", "https://strgimgr.umico.az/img/product/1680/b.jpeg"], details.Images);
     }
 
     [Fact]

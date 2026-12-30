@@ -28,6 +28,8 @@ public sealed class BirMarketSourceLinksTests
              new("1", new Uri("https://birmarket.az/product/1-x"), 100, 80, preferred.Name, preferred.Id),
              new("1", new Uri("https://birmarket.az/product/1-x"), 1, null, disabled.Name, disabled.Id)],
             new Dictionary<string, Guid> { ["1"] = variant }, true, CancellationToken.None);
+        await transaction.Received(2).ExecuteAsync(Arg.Is<string>(sql => sql.Contains("INSERT INTO birmarket_source_links")),
+            Arg.Is<object>(parameters => JsonSerializer.SerializeToElement(parameters).GetProperty("productUrl").GetString() == "https://birmarket.az/product/1-x"));
         await transaction.Received(1).ExecuteAsync(Arg.Is<string>(sql => sql.Contains("SET price = d.price")),
             Arg.Is<object>(parameters => JsonSerializer.SerializeToElement(parameters).GetProperty("prices")[0].GetDecimal() == 100 &&
                 JsonSerializer.SerializeToElement(parameters).GetProperty("sales")[0].GetDecimal() == 80));

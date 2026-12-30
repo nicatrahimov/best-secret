@@ -65,11 +65,13 @@ internal sealed class BirMarketSyncCommand(IGetBirMarketStoresQuery stores, IBir
 
         progress?.Report("stock");
         var listings = retryOnly ? scraped.AllListings.Where(listing => selected.Contains(listing.ProductId)).ToImmutableList() : scraped.AllListings;
-        var stock = await links.ExecuteAsync(scraped.Snapshots, listings, mapping.Mapped, !retryOnly && issues.Count == 0, cancellationToken);
+        // The listing scan is complete here, so a product that failed to import does not make other products' absence uncertain.
+        // A listing that could not be matched does: it may belong to a variant that would be marked unavailable.
+        var stock = await links.ExecuteAsync(scraped.Snapshots, listings, mapping.Mapped, !retryOnly && mapping.Issues.Count == 0, cancellationToken);
         issues = issues.AddRange(report.Items.Where(item => item.Status is "created" or "updated" && item.Messages.Count > 0)
             .Select(item => $"{item.Key}: {string.Join(" ", item.Messages)}"));
         if (!retryOnly && !stock.AbsenceApplied)
-            issues = issues.Add("Missing-product updates were withheld because the snapshot had errors, stores changed, or a large catalog drop was detected.");
+            issues = issues.Add("Missing-product updates were withheld because a listing could not be matched, stores changed, or a large catalog drop was detected.");
         var remaining = failures is null ? 0 : (await failures.QueryAsync()).Count;
         if (remaining > 0 && issues.Count == 0)
             issues = issues.Add($"{remaining} failed imports remain. See Failed imports for product links and retry options.");

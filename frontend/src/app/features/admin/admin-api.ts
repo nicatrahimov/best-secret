@@ -12,6 +12,7 @@ import {
   ManagedImageKind,
   StoreSettingsDraft,
 } from './management-models';
+import { AdminOrderDetails, AdminOrderFilters, AdminOrderPage, OrderStatus } from './order-models';
 
 const adminRoot = '/api/v1/admin';
 const browserOnly = { transferCache: false } as const;
@@ -65,6 +66,7 @@ export interface AdminProductRow
   brand: string;
   imageKey: string | null;
   variantCount: number;
+  sourceUrl: string | null;
   price: number;
   salePrice: number | null;
   inStock: boolean;
@@ -202,8 +204,16 @@ export interface AdminProductImage {
 
 export type AdminImageOrder = Pick<AdminProductImage, 'id' | 'altAz' | 'altEn'>;
 
+export interface AdminProductSourceLink {
+  url: string;
+  stores: string | null;
+  variant: string | null;
+  isPresent: boolean;
+}
+
 export interface AdminProductDetails extends AdminProductInput {
   id: string;
+  sourceLinks: AdminProductSourceLink[];
   images: AdminProductImage[];
 }
 
@@ -358,6 +368,29 @@ export class AdminApi {
           ...(audience && { audience }),
         },
       }),
+    );
+  }
+
+  orders({ status, search, page }: AdminOrderFilters) {
+    return this.authorized(
+      this.http.get<AdminOrderPage>(adminRoot + '/orders', {
+        ...browserOnly,
+        params: { page, pageSize: 25, ...(status && { status }), ...(search && { search }) },
+      }),
+    );
+  }
+
+  order(id: string) {
+    return this.get<AdminOrderDetails>('/orders/' + id);
+  }
+
+  newOrderCount() {
+    return this.get<{ count: number }>('/orders/new-count');
+  }
+
+  setOrderStatus(id: string, status: OrderStatus) {
+    return this.authorized(
+      this.http.patch<void>(`${adminRoot}/orders/${id}/status`, { status }, browserOnly),
     );
   }
 

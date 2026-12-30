@@ -22,4 +22,5 @@ public sealed record AdminProductListItemModel(
     bool MissingCategory,
     bool MissingAudience,
     bool MissingDefaultVariant,
+    string? SourceUrl,
     DateTime UpdatedAt);

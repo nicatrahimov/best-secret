@@ -1,5 +1,55 @@
 {
+  "edit": {
+    "opening": "Beauty begins",
+    "accent": "with your choice.",
+    "browse": "Shop products",
+    "shop": "Products",
+    "add": "Add to cart",
+    "choose": "Choose option",
+    "story": "About Best Secret",
+    "intro": "Best Secret brings together fragrances, makeup and everyday care. Message us for help choosing a product or gift.",
+    "help": "How can we help?",
+    "order": "How do I order?",
+    "process": "Add a product to your cart, open the cart and tap “Place order”. No registration required.",
+    "availability": "How do I check availability?",
+    "stock": "Check stock on the product page. We check availability and price again when you order.",
+    "advice": "Can I get advice?",
+    "write": "Tell us what you’re looking for on WhatsApp. We can help you choose a product or gift.",
+    "call": "Call us",
+    "trust": "Shopping with us",
+    "guest": "No registration required",
+    "check": "Price and stock checks",
+    "whatsapp": "Orders via WhatsApp"
+  },
   "admin": {
+    "orders": {
+      "title": "Orders",
+      "newCount": "{{count}} new orders",
+      "search": "Search by number or phone",
+      "all": "All orders",
+      "count": "Orders: {{count}}",
+      "items": "Items: {{count}}",
+      "empty": "No orders found.",
+      "noPhone": "No phone number",
+      "back": "Back to orders",
+      "number": "Order №{{number}}",
+      "call": "Call",
+      "language": {
+        "az": "In Azerbaijani",
+        "en": "In English"
+      },
+      "telegramSent": "Sent to Telegram",
+      "telegramFailed": "Not sent to Telegram",
+      "telegramWaiting": "Not sent to Telegram yet",
+      "total": "Total",
+      "savings": "Saved: {{amount}}",
+      "statuses": {
+        "new": "New",
+        "confirmed": "Confirmed",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      }
+    },
     "notifications": {
       "title": "Notifications",
       "unread": "{{count}} unread notifications",
@@ -147,6 +197,8 @@
       "never": "Never signed in"
     },
     "editor": {
+      "sources": "BirMarket links",
+      "sourceMissing": "Not in our stores now",
       "title": "Product editor",
       "add": "Add product",
       "edit": "Edit",
@@ -305,13 +357,8 @@
     "audiences": "Shop for"
   },
   "hero": {
-    "opening": "Your scent,",
-    "accent": "your signature.",
     "brands": "Brands",
     "selection": "Daily picks",
-    "browse": "Shop now",
-    "previous": "Previous image",
-    "next": "Next image",
     "all": "View all",
     "more": "Show all categories",
     "less": "Show fewer categories"
@@ -394,7 +441,6 @@
     "productDescription": "Discover {{name}} by {{brand}} at Best Secret."
   },
   "collection": {
-    "audiences": "Who are you shopping for?",
     "categories": "Explore by category"
   },
   "card": {
@@ -406,10 +452,7 @@
     "option": "Choose option"
   },
   "shelf": {
-    "featured": "Selected products",
-    "onSale": "Special offers",
-    "bestSeller": "Bestsellers",
-    "isNew": "New arrivals"
+    "bestSeller": "Bestsellers"
   },
   "cart": {
     "title": "Your cart",
@@ -424,10 +467,20 @@
     "subtotal": "Subtotal",
     "savings": "You save",
     "total": "Total",
-    "order": "Order via WhatsApp",
-    "confirmOrder": "Recheck and order via WhatsApp",
-    "note": "Tap Send in WhatsApp to complete your order.",
-    "opened": "WhatsApp opened. Tap Send to submit your order.",
+    "order": "Place order",
+    "confirmOrder": "Order with the changes",
+    "phone": "Phone number (optional)",
+    "phoneNote": "We only use your number to contact you about this order.",
+    "phoneInvalid": "Enter a valid number or leave the field empty.",
+    "accepted": "Your order has been received",
+    "acceptedText": "Our team will contact you shortly to confirm it.",
+    "confirmTitle": "Please confirm your order",
+    "confirmText": "To confirm your order, please continue to WhatsApp and send the prepared message.",
+    "orderNumber": "Order №{{number}}",
+    "openWhatsApp": "Continue to WhatsApp",
+    "write": "Message us on WhatsApp",
+    "back": "Back to cart",
+    "orderFailed": "Your order could not be saved. Please continue to WhatsApp and send the prepared message.",
     "remove": "Remove {{name}}",
     "quantity": "Quantity",
     "quantityFor": "Quantity for {{name}}",
@@ -438,7 +491,7 @@
     "priceChanged": "New price: {{price}}",
     "review": "Review the changes and confirm your order again.",
     "validationFailed": "Price and stock could not be checked.",
-    "settingsFailed": "The WhatsApp order could not be opened.",
+    "settingsFailed": "The WhatsApp link could not be prepared. Go back to the cart and try again.",
     "unknown": "Product",
     "noneAvailable": "No items are in stock for this order.",
     "checkAgain": "Check stock again",

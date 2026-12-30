@@ -1,0 +1,99 @@
+<a class="admin-button" routerLink="/admin/orders">← {{ 'admin.orders.back' | transloco }}</a>
+<app-admin-load-state
+  [loading]="order.isLoading() && !order.hasValue()"
+  [failed]="!!order.error()"
+  (retry)="order.reload()"
+/>
+@if (order.hasValue()) {
+  @let data = order.value();
+  <div class="admin-page-heading admin-order-heading">
+    <h1>{{ 'admin.orders.number' | transloco: { number: data.number } }}</h1>
+    <span class="admin-chip admin-order-status" [attr.data-status]="data.status">{{
+      'admin.orders.statuses.' + data.status | transloco
+    }}</span>
+  </div>
+  <section class="admin-card admin-order-card">
+    <p>
+      @if (data.phone; as phone) {
+        <strong>{{ format.phone(phone) }}</strong>
+        <a class="admin-button" [href]="'tel:' + phone">{{ 'admin.orders.call' | transloco }}</a>
+        <a
+          class="admin-button"
+          [href]="'https://wa.me/' + phone.slice(1)"
+          target="_blank"
+          rel="noopener noreferrer"
+          >WhatsApp ↗</a
+        >
+      } @else {
+        {{ 'admin.orders.noPhone' | transloco }}
+      }
+    </p>
+    <p>
+      {{ format.date(data.createdAt) }} ·
+      {{ 'admin.orders.language.' + data.language | transloco }}
+    </p>
+    <p [class.admin-danger]="data.alertFailed">
+      {{
+        (data.telegramSentAt
+          ? 'admin.orders.telegramSent'
+          : data.alertFailed
+            ? 'admin.orders.telegramFailed'
+            : 'admin.orders.telegramWaiting'
+        ) | transloco
+      }}
+    </p>
+  </section>
+  <section class="admin-card admin-order-card">
+    <h2 id="order-status">{{ 'admin.status' | transloco }}</h2>
+    <div class="admin-management-actions" role="group" aria-labelledby="order-status">
+      @for (status of statuses; track status) {
+        <button
+          class="admin-button admin-toggle"
+          type="button"
+          [attr.aria-pressed]="data.status === status"
+          [disabled]="operation.busy()"
+          (click)="setStatus(data, status)"
+        >
+          {{ 'admin.orders.statuses.' + status | transloco }}
+        </button>
+      }
+    </div>
+    <app-admin-feedback [operation]="operation" />
+  </section>
+  <ul class="admin-management-list">
+    @for (line of data.lines; track $index) {
+      <li class="admin-card admin-management-row">
+        <div>
+          <a class="admin-order-link" [href]="productPath(line)" target="_blank" rel="noopener">{{
+            language.name(line)
+          }}</a>
+          <p>{{ details(line) }}</p>
+        </div>
+        <div class="admin-order-sum">
+          <strong>{{ format.money(line.lineTotal, data.currencyCode) }}</strong>
+          <p>
+            {{ line.quantity }} ×
+            {{ format.money(line.salePrice ?? line.price, data.currencyCode) }}
+            @if (line.salePrice !== null) {
+              (−{{ line.discountPercent }}%)
+            }
+          </p>
+        </div>
+      </li>
+    }
+  </ul>
+  <section class="admin-card admin-management-row admin-order-card">
+    <h2>{{ 'admin.orders.total' | transloco }}</h2>
+    <div class="admin-order-sum">
+      <strong>{{ format.money(data.total, data.currencyCode) }}</strong>
+      @if (data.savings > 0) {
+        <p>
+          {{
+            'admin.orders.savings'
+              | transloco: { amount: format.money(data.savings, data.currencyCode) }
+          }}
+        </p>
+      }
+    </div>
+  </section>
+}
